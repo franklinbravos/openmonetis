@@ -1491,6 +1491,11 @@ export function ImportPage({
 						installmentImport: isInvoicePayment
 							? null
 							: buildReviewInstallmentImport(t.description),
+						// Apelido aprendido: o nome que este texto de extrato tem no app.
+						aliasName: isInvoicePayment
+							? null
+							: (descriptionMemory[normalizeDescriptionKey(t.description)]
+									?.aliasName ?? null),
 					};
 				});
 
@@ -1516,6 +1521,7 @@ export function ImportPage({
 							description: row.description,
 							transactionType: row.transactionType,
 							installmentImport: row.installmentImport,
+							aliasName: row.aliasName,
 							externalId: row.externalId,
 							linked: draftRow?.linked,
 							linkedTransactionId: draftRow?.linkedTransactionId,
@@ -1618,8 +1624,17 @@ export function ImportPage({
 						}
 					}
 
+					// Linha comum com apelido entra com o nome do app; o texto do
+					// banco continua em sourceDescription (e vai para a anotação ao
+					// vincular). Transferência e pagamento de fatura têm nome próprio.
+					const aliasName =
+						!transferGuess && !duplicateTransfer && !treatAsInvoicePayment
+							? rowInputs[index].aliasName
+							: null;
+
 					return {
 						...t,
+						description: aliasName ?? t.description,
 						reviewKey: crypto.randomUUID(),
 						sourceDescription: t.description,
 						originalDraftKey: buildImportReviewRowKey({
@@ -4411,6 +4426,9 @@ export function ImportPage({
 				selectedRows.map((r) => ({
 					description: r.description,
 					sourceDescription: r.sourceDescription,
+					// Só linha comum ensina apelido: transferência e pagamento de
+					// fatura ganham nome do app automaticamente.
+					learnAlias: r.kind === "transaction",
 					categoryId: r.categoryId,
 					payerId: r.payerId,
 				})),

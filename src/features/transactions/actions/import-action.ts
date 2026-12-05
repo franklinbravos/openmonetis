@@ -79,6 +79,7 @@ import {
 } from "@/shared/lib/import/helpers";
 import { isInvoicePaymentDescription } from "@/shared/lib/import/invoice-total";
 import { resolveImportRowPeriod } from "@/shared/lib/import/period";
+import { upsertStatementAliases } from "@/shared/lib/import/statement-aliases";
 import { INVOICE_PAYMENT_STATUS } from "@/shared/lib/invoices";
 import { assertFinancialEditAccess } from "@/shared/lib/payers/financial-access";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
@@ -615,6 +616,8 @@ const linkImportSchema = z.object({
 	externalId: z.string().nullable().optional(),
 	mergeDescription: z.enum(["import", "existing"]),
 	fallbackPayerId: uuidSchema("Pessoa").nullable().optional(),
+	/** Texto original do banco, antes de qualquer apelido ou edição. */
+	statementDescription: z.string().trim().nullable().optional(),
 	/** Data do movimento no arquivo (YYYY-MM-DD). Realiza o previsto em aberto. */
 	importedDate: z
 		.string()
@@ -683,6 +686,7 @@ async function performLinkImportToExisting(
 			isSettled: true,
 			accountId: true,
 			cardId: true,
+			categoryId: true,
 		},
 		where: and(
 			eq(transactions.userId, dataOwnerUserId),
@@ -722,8 +726,31 @@ async function performLinkImportToExisting(
 				existing.name,
 			);
 		}
-	} else if (imported && imported !== registered) {
-		nextNote = appendReplacedNameToNote(existing.note, "Extrato", imported);
+	} else {
+		const statementText = data.statementDescription?.trim() || imported;
+		if (statementText && statementText !== registered) {
+			nextNote = appendReplacedNameToNote(
+				existing.note,
+				"Extrato",
+				statementText,
+			);
+		}
+	}
+
+	// Apelido: o texto do banco passa a apontar para o nome que fica no app,
+	// e a próxima importação já traz a linha com esse nome.
+	const statementText = data.statementDescription?.trim() || imported;
+	if (statementText) {
+		await upsertStatementAliases(dataOwnerUserId, [
+			{
+				statementDescription: statementText,
+				targetName: nextName,
+				targetCategoryId: existing.categoryId,
+				source: "confirmed",
+			},
+		]).catch((error) =>
+			console.error("[performLinkImportToExisting] alias", error),
+		);
 	}
 
 	// Previsto em aberto (recorrente, salário a receber) que o extrato

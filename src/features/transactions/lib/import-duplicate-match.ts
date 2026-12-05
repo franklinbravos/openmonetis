@@ -137,6 +137,11 @@ type ImportRowForMatch = Pick<
 	"date" | "amount" | "description" | "transactionType"
 > & {
 	installmentImport?: ReviewInstallmentImport | null;
+	/**
+	 * Nome do app para este texto de extrato (apelido aprendido). Casa pelo
+	 * nome com o cadastro mesmo quando o banco escreve outra coisa.
+	 */
+	aliasName?: string | null;
 };
 
 type MatchIdentity = {
@@ -504,7 +509,10 @@ export function scoreImportAgainstSnapshot(
 		description:
 			isTransferLegSnapshot(existing) && dateMatches && amountMatches
 				? true
-				: importedIdentity.baseName === existingIdentity.baseName &&
+				: (importedIdentity.baseName === existingIdentity.baseName ||
+						(Boolean(row.aliasName) &&
+							normalizeDescription(row.aliasName ?? "") ===
+								existingIdentity.baseName)) &&
 					installmentsAreCompatible(importedIdentity, existingIdentity),
 	};
 }
@@ -679,8 +687,13 @@ export function buildImportDuplicateValidation(
 
 	// Divergir do nome genérico da perna não é divergência: foi o app que o
 	// escreveu, apagando o nome que o banco tinha dado à linha.
+	// Nome do apelido igual ao do cadastro também não é divergência.
+	const aliasMatchesExisting =
+		Boolean(row.aliasName) &&
+		normalizeDescription(row.aliasName ?? "") === existingIdentity.baseName;
 	if (
 		importedIdentity.baseName !== existingIdentity.baseName &&
+		!aliasMatchesExisting &&
 		!isTransferLegSnapshot(existing)
 	) {
 		mismatches.push({

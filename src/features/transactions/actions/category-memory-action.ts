@@ -5,6 +5,11 @@ import { categories, importCategoryMappings, payers } from "@/db/schema";
 import { normalizeDescriptionKey } from "@/features/transactions/lib/import-utils";
 import { getUserId } from "@/shared/lib/auth/server";
 import { db } from "@/shared/lib/db";
+import {
+	loadStatementAliases,
+	upsertStatementAliases,
+} from "@/shared/lib/import/statement-aliases";
+import { normalizeStatementKey } from "@/shared/lib/import/statement-key";
 import { assertFinancialEditAccess } from "@/shared/lib/payers/financial-access";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { normalizeOptionalUuid } from "@/shared/lib/schemas/common";
@@ -13,6 +18,8 @@ import { callRpc } from "@/shared/lib/supabase/rpc";
 export type ImportDescriptionMemory = {
 	categoryId: string | null;
 	payerId: string | null;
+	/** Nome do lançamento no app para este texto de extrato (apelido). */
+	aliasName?: string | null;
 };
 
 function mergeDescriptionMemory(
@@ -86,8 +93,29 @@ export async function fetchImportDescriptionMemory(
 	];
 	if (keys.length === 0) return {};
 
-	const rpcMemory = await fetchDescriptionMemoryFromRpc(dataOwnerUserId, keys);
-	return mergeDescriptionMemory(keys, rpcMemory ?? {});
+	const [rpcMemory, aliases] = await Promise.all([
+		fetchDescriptionMemoryFromRpc(dataOwnerUserId, keys),
+		loadStatementAliases(dataOwnerUserId, descriptions).catch((error) => {
+			console.error("loadStatementAliases", error);
+			return new Map();
+		}),
+	]);
+	const memory = mergeDescriptionMemory(keys, rpcMemory ?? {});
+
+	// Apelido: o texto do banco já foi ligado a um nome do app. Traz o nome e,
+	// se a memória não tiver categoria, a categoria do apelido.
+	for (const description of descriptions) {
+		const alias = aliases.get(normalizeStatementKey(description));
+		const key = normalizeDescriptionKey(description);
+		if (!alias || !key || !memory[key]) continue;
+		memory[key] = {
+			...memory[key],
+			aliasName: alias.targetName,
+			categoryId: memory[key].categoryId ?? alias.targetCategoryId,
+		};
+	}
+
+	return memory;
 }
 
 // Compat: retorna apenas categoryId para chamadas legadas.
@@ -109,11 +137,31 @@ export async function saveCategoryMappings(
 		sourceDescription?: string;
 		categoryId: string | null;
 		payerId?: string | null;
+		/** Gravar o par texto do banco → nome do app como apelido. */
+		learnAlias?: boolean;
 	}[],
 ): Promise<void> {
 	try {
 		const userId = await getUserId();
 		const { dataOwnerUserId } = await assertFinancialEditAccess(userId);
+
+		// Nome dado no app diferente do texto do banco vira apelido: a próxima
+		// importação já traz a linha com esse nome e casa pelo nome.
+		await upsertStatementAliases(
+			dataOwnerUserId,
+			rows.flatMap((row) =>
+				row.learnAlias && row.sourceDescription
+					? [
+							{
+								statementDescription: row.sourceDescription,
+								targetName: row.description,
+								targetCategoryId: normalizeOptionalUuid(row.categoryId),
+								source: "confirmed" as const,
+							},
+						]
+					: [],
+			),
+		).catch((error) => console.error("[saveCategoryMappings] aliases", error));
 
 		const toUpsert = rows
 			.map((row) => ({

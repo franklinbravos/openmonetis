@@ -945,3 +945,41 @@ describe("previsto em aberto realizado pelo extrato", () => {
 		).toBe(0);
 	});
 });
+
+describe("apelido de extrato", () => {
+	const padaria = {
+		id: "padaria",
+		ofxFitId: null,
+		name: "Padaria Real",
+		amount: "-32.50",
+		purchaseDate: new Date(2026, 11, 2),
+		transactionType: "Despesa",
+		currentInstallment: null,
+		installmentCount: null,
+		payerId: "payer-1",
+		categoryId: "cat-mercado",
+		accountId: "nubank",
+		isSettled: true,
+	};
+	const row = {
+		date: "2026-12-02",
+		amount: 32.5,
+		description: "RESTAURANTE E PANIFICADORA REAL ALIMENTOS LTDA",
+		transactionType: "expense" as const,
+	};
+
+	it("casa pelo nome do app quando o texto do banco tem apelido", () => {
+		expect(scoreImportAgainstSnapshot(row, padaria).description).toBe(false);
+		const score = scoreImportAgainstSnapshot(
+			{ ...row, aliasName: "Padaria Real" },
+			padaria,
+		);
+		expect(score).toEqual({ date: true, amount: true, description: true });
+		expect(
+			buildImportDuplicateValidation(
+				{ ...row, aliasName: "Padaria Real" },
+				padaria,
+			).status,
+		).toBe("match");
+	});
+});

@@ -3,6 +3,7 @@ import type { ImportDuplicateValidation } from "@/features/transactions/lib/impo
 
 type ImportLinkReviewRow = {
 	description: string;
+	sourceDescription?: string | null;
 	date?: string | null;
 	externalId: string | null;
 	categoryId: string | null;
@@ -52,6 +53,7 @@ export function buildImportLinkRequest(input: {
 		mergeDescription: input.mergeDescription,
 		fallbackPayerId: input.fallbackPayerId,
 		importedDate: input.row.date ?? null,
+		statementDescription: input.row.sourceDescription ?? null,
 	};
 }
 

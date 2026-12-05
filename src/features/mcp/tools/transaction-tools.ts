@@ -34,6 +34,11 @@ import {
 	updateTransactionAction,
 } from "@/features/transactions/actions/single-actions";
 import {
+	deleteStatementAliasesAction,
+	listStatementAliasesAction,
+	saveStatementAliasesAction,
+} from "@/features/transactions/actions/statement-alias-actions";
+import {
 	PAYMENT_METHODS,
 	TRANSACTION_CONDITIONS,
 	TRANSACTION_TYPES,
@@ -735,6 +740,55 @@ export function registerTransactionTools(server: McpServer) {
 			},
 		},
 		(input) => runAction(() => unlinkTransactionsAction(input)),
+	);
+
+	server.registerTool(
+		"list_statement_aliases",
+		{
+			title: "Listar apelidos de extrato",
+			description:
+				"Apelidos aprendidos: texto que o banco imprime no extrato (statementKey, normalizado) → nome do lançamento no app (targetName) e categoria. A importação usa o apelido para dar o nome do app à linha e casar com o cadastro pelo nome.",
+			annotations: { readOnlyHint: true },
+		},
+		() => runRead(() => listStatementAliasesAction()),
+	);
+
+	server.registerTool(
+		"save_statement_aliases",
+		{
+			title: "Gravar apelidos de extrato",
+			description:
+				'Grava o texto do extrato → nome no app (ex.: "RESTAURANTE E PANIFICADORA REAL ALIMENTOS LTDA" → "Padaria Real"; a transferência da Landor → "Salário Kolivo"). Mantenha o nome amigável no lançamento e grave aqui o texto do banco, em vez de renomear o lançamento com o texto do banco. A chave ignora maiúsculas, espaços repetidos, * e # e números no fim.',
+			inputSchema: {
+				aliases: z
+					.array(
+						z.object({
+							statementDescription: z
+								.string()
+								.describe("Texto exatamente como vem no extrato/fatura."),
+							targetName: z.string().describe("Nome do lançamento no app."),
+							targetCategoryId: idField("categoria").optional(),
+						}),
+					)
+					.min(1)
+					.max(100),
+			},
+		},
+		(input) => runAction(() => saveStatementAliasesAction(input)),
+	);
+
+	server.registerTool(
+		"delete_statement_aliases",
+		{
+			title: "Remover apelidos de extrato",
+			description:
+				"Remove apelidos pelo texto do extrato. Os lançamentos não mudam.",
+			inputSchema: {
+				statementDescriptions: z.array(z.string()).min(1).max(100),
+			},
+			annotations: { destructiveHint: true },
+		},
+		(input) => runAction(() => deleteStatementAliasesAction(input)),
 	);
 
 	server.registerTool(
