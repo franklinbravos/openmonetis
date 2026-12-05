@@ -5,6 +5,7 @@ import { fetchDashboardInvoices } from "./invoices/invoices-queries";
 import { fetchDashboardAccounts } from "./lib/accounts-queries";
 import { fetchDashboardInboxSnapshot } from "./lib/inbox-snapshot-queries";
 import { fetchDashboardPayers } from "./lib/payers-queries";
+import { fetchPeriodDocuments } from "./lib/period-documents-queries";
 import { fetchDashboardNotes } from "./notes/notes-queries";
 import { fetchDashboardCurrentPeriodOverview } from "./overview/current-period-overview-queries";
 import { fetchDashboardPeriodOverview } from "./overview/period-overview-queries";
@@ -23,6 +24,7 @@ export async function fetchDashboardDataInternal(
 		notesData,
 		allAttachments,
 		inboxSnapshot,
+		periodDocuments,
 	] = await Promise.all([
 		fetchDashboardPeriodOverview(userId, period),
 		fetchDashboardAccounts(userId),
@@ -33,6 +35,7 @@ export async function fetchDashboardDataInternal(
 		fetchDashboardNotes(userId),
 		fetchAttachmentsForPeriod(userId, period),
 		fetchDashboardInboxSnapshot(userId),
+		fetchPeriodDocuments(userId, period),
 	]);
 
 	const attachmentsSnapshot = allAttachments.reduce(
@@ -49,6 +52,7 @@ export async function fetchDashboardDataInternal(
 			imageCount: 0,
 			pdfCount: 0,
 			recentAttachments: [] as typeof allAttachments,
+			documents: periodDocuments,
 		},
 	);
 

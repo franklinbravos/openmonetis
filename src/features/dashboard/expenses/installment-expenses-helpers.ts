@@ -1,4 +1,7 @@
-import type { InstallmentExpense } from "@/features/dashboard/expenses/installment-expenses-queries";
+import type {
+	InstallmentCommitments,
+	InstallmentExpense,
+} from "@/features/dashboard/expenses/installment-expenses-queries";
 import { calculateLastInstallmentDate } from "@/shared/lib/installments/utils";
 import { capitalize } from "@/shared/utils/string";
 
@@ -131,3 +134,42 @@ export const buildInstallmentExpenseDisplay = (
 		progress: buildInstallmentProgress(currentInstallment, installmentCount),
 	};
 };
+
+const EMPTY_COMMITMENTS: InstallmentCommitments = {
+	total: 0,
+	installments: 0,
+	months: [],
+	lastPeriod: null,
+};
+
+/** Agrupa as parcelas futuras por mês, do mais próximo ao mais distante. */
+export function buildInstallmentCommitments(
+	rows: Array<{ period: string; amount: number }>,
+): InstallmentCommitments {
+	if (rows.length === 0) return EMPTY_COMMITMENTS;
+
+	const byPeriod = new Map<string, { cents: number; installments: number }>();
+	for (const row of rows) {
+		const current = byPeriod.get(row.period) ?? { cents: 0, installments: 0 };
+		current.cents += Math.round(Math.abs(row.amount) * 100);
+		current.installments += 1;
+		byPeriod.set(row.period, current);
+	}
+
+	const months = [...byPeriod.entries()]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([period, { cents, installments }]) => ({
+			period,
+			amount: cents / 100,
+			installments,
+		}));
+
+	return {
+		total:
+			months.reduce((sum, month) => sum + Math.round(month.amount * 100), 0) /
+			100,
+		installments: rows.length,
+		months,
+		lastPeriod: months.at(-1)?.period ?? null,
+	};
+}
