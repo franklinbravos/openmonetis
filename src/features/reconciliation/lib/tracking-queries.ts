@@ -360,8 +360,18 @@ export async function fetchReconciliationTracking(
 				: accountRows.find((account) => account.id === row.id)?.status;
 		return status === "Ativo" || status === "Ativa";
 	};
+	// Conta ou cartão inativo saiu do acompanhamento: só aparece se já tiver
+	// arquivo guardado ou conferência. Movimento sozinho ("falta o arquivo",
+	// "em aberto") não basta — conta de passagem nunca terá extrato.
+	const HIDDEN_WHEN_INACTIVE = new Set<CoverageCellState>([
+		"empty",
+		"open",
+		"missing",
+	]);
 	const visibleRows = rows.filter(
-		(row) => isActive(row) || row.cells.some((cell) => cell.state !== "empty"),
+		(row) =>
+			isActive(row) ||
+			row.cells.some((cell) => !HIDDEN_WHEN_INACTIVE.has(cell.state)),
 	);
 
 	const summary = {
