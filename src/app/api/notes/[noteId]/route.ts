@@ -1,7 +1,4 @@
-import {
-	deleteNoteAction,
-	updateNoteAction,
-} from "@/features/notes/actions";
+import { deleteNoteAction, updateNoteAction } from "@/features/notes/actions";
 import {
 	requireAuthSession,
 	runActionJson,

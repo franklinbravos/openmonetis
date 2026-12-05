@@ -16,7 +16,5 @@ export async function POST(request: Request, context: RouteContext) {
 
 	const { accountId } = await context.params;
 	const input = await request.json();
-	return runActionJson(() =>
-		addAccountYieldAction({ accountId, ...input }),
-	);
+	return runActionJson(() => addAccountYieldAction({ accountId, ...input }));
 }

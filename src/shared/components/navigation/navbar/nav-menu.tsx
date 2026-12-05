@@ -35,8 +35,7 @@ import { MobileTools, NavToolsDropdown } from "./nav-tools";
 const triggerClass =
 	"h-9! px-2! py-0! bg-transparent! capitalize! [&_svg]:text-current! text-muted-foreground! hover:text-foreground! hover:bg-accent! focus:text-foreground! focus:bg-accent! focus-visible:ring-ring/40! data-[state=open]:text-foreground! data-[state=open]:bg-accent!";
 
-const triggerActiveClass =
-	"bg-primary-subtle! text-primary! font-medium!";
+const triggerActiveClass = "bg-primary-subtle! text-primary! font-medium!";
 
 export function NavMenu({
 	financeLinks,

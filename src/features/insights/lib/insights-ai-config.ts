@@ -3,7 +3,10 @@ import {
 	DEFAULT_MODEL,
 	PROVIDERS,
 } from "@/features/insights/constants";
-import { getModelLabel, getProviderFromModelId } from "@/shared/lib/ai/model-config-helpers";
+import {
+	getModelLabel,
+	getProviderFromModelId,
+} from "@/shared/lib/ai/model-config-helpers";
 import type { AiProviderSettingsView } from "@/shared/lib/ai/types";
 
 export function getInsightsAiConfigState(

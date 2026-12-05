@@ -15,14 +15,14 @@ import { AttachmentPreview } from "@/features/attachments/components/attachment-
 import { useAttachmentUrl } from "@/features/attachments/hooks/use-attachment-url";
 import type { AttachmentForPeriod } from "@/features/attachments/queries";
 import type { TransactionDialogOptions } from "@/features/transactions/actions/fetch-dialog-options";
-import {
-	fetchTransactionByIdClient,
-	fetchTransactionDialogOptionsClient,
-} from "@/features/transactions/lib/transactions-api-client";
 import { TransactionDetailsDialog } from "@/features/transactions/components/dialogs/transaction-details-dialog";
 import { TransactionDialog } from "@/features/transactions/components/dialogs/transaction-dialog/transaction-dialog";
 import { PayerSelectContent } from "@/features/transactions/components/select-items";
 import type { TransactionItem } from "@/features/transactions/components/types";
+import {
+	fetchTransactionByIdClient,
+	fetchTransactionDialogOptionsClient,
+} from "@/features/transactions/lib/transactions-api-client";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import {

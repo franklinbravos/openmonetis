@@ -3,9 +3,9 @@
 import { RiAddFill } from "@remixicon/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { deletePayerClient } from "@/features/payers/lib/payers-api-client";
 import { PayerCard } from "@/features/payers/components/payer-card";
 import { PayerDialog } from "@/features/payers/components/payer-dialog";
+import { deletePayerClient } from "@/features/payers/lib/payers-api-client";
 import { ConfirmActionDialog } from "@/shared/components/confirm-action-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { PAYER_ROLE_ADMIN } from "@/shared/lib/payers/constants";

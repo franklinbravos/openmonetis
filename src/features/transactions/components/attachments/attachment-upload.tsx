@@ -4,13 +4,13 @@ import { RiAttachment2 } from "@remixicon/react";
 import { useEffect, useRef, useTransition } from "react";
 import { toast } from "sonner";
 import {
-	confirmAttachmentUploadClient,
-	getPresignedUploadUrlClient,
-} from "@/features/transactions/lib/transactions-api-client";
-import {
 	ALLOWED_MIME_TYPES,
 	DEFAULT_MAX_FILE_SIZE_MB,
 } from "@/features/transactions/lib/attachments-config";
+import {
+	confirmAttachmentUploadClient,
+	getPresignedUploadUrlClient,
+} from "@/features/transactions/lib/transactions-api-client";
 import {
 	getFilesFromClipboard,
 	isTextEditingTarget,

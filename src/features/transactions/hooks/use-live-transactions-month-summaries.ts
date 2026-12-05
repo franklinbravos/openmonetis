@@ -82,13 +82,7 @@ export function useLiveTransactionsMonthSummaries({
 
 			void supabase.removeChannel(channel);
 		};
-	}, [
-		enabled,
-		financialDataOwnerId,
-		scheduleRefetch,
-		viewMode,
-		viewerUserId,
-	]);
+	}, [enabled, financialDataOwnerId, scheduleRefetch, viewMode, viewerUserId]);
 
 	return months;
 }

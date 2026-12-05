@@ -1,9 +1,8 @@
-import type { CardLimitsSnapshot } from "@/features/transactions/actions/card-limits";
-import type { ImportDescriptionMemory } from "@/features/transactions/actions/category-memory-action";
 import type {
-	AnalyzeImportAiBatchResult,
-	PrepareImportAiAnalysisResult,
-} from "@/features/transactions/actions/import-ai-analysis-action";
+	CardLimitsSnapshot,
+	updateCardLimitsFromInvoiceAction,
+} from "@/features/transactions/actions/card-limits";
+import type { ImportDescriptionMemory } from "@/features/transactions/actions/category-memory-action";
 import type {
 	deleteImportDuplicateTransaction,
 	deleteTransactionByFitId,
@@ -19,6 +18,10 @@ import type {
 	updateImportExistingTransactionCategoryAction,
 } from "@/features/transactions/actions/import-action";
 import type {
+	AnalyzeImportAiBatchResult,
+	PrepareImportAiAnalysisResult,
+} from "@/features/transactions/actions/import-ai-analysis-action";
+import type {
 	fetchImportBatchHistoryAction,
 	getImportBatchDraftAction,
 	getImportBatchResumeAction,
@@ -28,17 +31,18 @@ import type {
 	syncImportBatchSourceTotalAction,
 } from "@/features/transactions/actions/import-batch-history-action";
 import type { InvoicePaymentMatchInput } from "@/features/transactions/actions/invoice-payment-match";
-import type { InvoiceSnapshot } from "@/features/transactions/actions/previous-invoice-snapshot";
-import type { updatePreviousInvoicePaymentDateAction } from "@/features/transactions/actions/previous-invoice-snapshot";
-import type { updateCardLimitsFromInvoiceAction } from "@/features/transactions/actions/card-limits";
+import type {
+	InvoiceSnapshot,
+	updatePreviousInvoicePaymentDateAction,
+} from "@/features/transactions/actions/previous-invoice-snapshot";
 import type { ImportFileHistoryEntry } from "@/features/transactions/lib/import-file-duplicate";
-import type { ImportStatement } from "@/shared/lib/import/types";
 import {
 	fetchActionResult,
 	fetchJsonData,
 	getApiOrigin,
 	jsonRequestBody,
 } from "@/shared/lib/actions/action-api-client";
+import type { ImportStatement } from "@/shared/lib/import/types";
 
 const IMPORT_DISPATCH_PATH = "/api/imports/dispatch";
 
@@ -104,7 +108,11 @@ async function importDispatchData<T>(
 	payload?: unknown,
 	fallbackMessage = "Algo deu errado.",
 ): Promise<T> {
-	const result = (await importDispatch(operation, payload, fallbackMessage)) as {
+	const result = (await importDispatch(
+		operation,
+		payload,
+		fallbackMessage,
+	)) as {
 		success?: boolean;
 		data?: T;
 		error?: string;
@@ -130,7 +138,9 @@ type ParseImportPdfFailure = {
 	logs: string[];
 };
 
-export type ParseImportPdfResult = ParseImportPdfSuccess | ParseImportPdfFailure;
+export type ParseImportPdfResult =
+	| ParseImportPdfSuccess
+	| ParseImportPdfFailure;
 
 type DownloadUrlSuccess = {
 	success: true;
@@ -147,10 +157,13 @@ export async function deleteImportBatchClient(batchId: string): Promise<{
 	error?: string;
 	message?: string;
 }> {
-	const response = await fetch(`${getApiOrigin()}/api/imports/batches/${batchId}`, {
-		method: "DELETE",
-		credentials: "include",
-	});
+	const response = await fetch(
+		`${getApiOrigin()}/api/imports/batches/${batchId}`,
+		{
+			method: "DELETE",
+			credentials: "include",
+		},
+	);
 	const contentType = response.headers.get("content-type") ?? "";
 	if (!contentType.includes("application/json")) {
 		throw new Error("Não foi possível remover o lote de importação.");
@@ -198,11 +211,14 @@ export async function getImportSourceDownloadUrlClient(input: {
 	cardId: string;
 	invoicePeriod: string;
 }): Promise<ImportDownloadUrlResult> {
-	const response = await fetch(`${getApiOrigin()}/api/imports/source-download`, {
-		method: "POST",
-		credentials: "include",
-		...jsonRequestBody(input),
-	});
+	const response = await fetch(
+		`${getApiOrigin()}/api/imports/source-download`,
+		{
+			method: "POST",
+			credentials: "include",
+			...jsonRequestBody(input),
+		},
+	);
 	const contentType = response.headers.get("content-type") ?? "";
 	if (!contentType.includes("application/json")) {
 		throw new Error("Não foi possível gerar o link de download.");
@@ -432,9 +448,10 @@ export async function prepareImportAiAnalysisClient(
 		typeof import("../actions/import-ai-analysis-action").prepareImportAiAnalysisAction
 	>[0],
 ): Promise<PrepareImportAiAnalysisResult> {
-	return importDispatch("prepareImportAiAnalysis", input) as Promise<
-		PrepareImportAiAnalysisResult
-	>;
+	return importDispatch(
+		"prepareImportAiAnalysis",
+		input,
+	) as Promise<PrepareImportAiAnalysisResult>;
 }
 
 export async function analyzeImportAiBatchClient(
@@ -442,9 +459,10 @@ export async function analyzeImportAiBatchClient(
 		typeof import("../actions/import-ai-analysis-action").analyzeImportAiBatchAction
 	>[0],
 ): Promise<AnalyzeImportAiBatchResult> {
-	return importDispatch("analyzeImportAiBatch", input) as Promise<
-		AnalyzeImportAiBatchResult
-	>;
+	return importDispatch(
+		"analyzeImportAiBatch",
+		input,
+	) as Promise<AnalyzeImportAiBatchResult>;
 }
 
 export async function matchInvoicePaymentsByAmountClient(

@@ -3,9 +3,9 @@ import { cards, transactions } from "@/db/schema";
 import type { TransactionItem } from "@/features/transactions/components/types";
 import { mapTransactionsData } from "@/features/transactions/lib/page-helpers";
 import { fetchTransactionsWithRelations } from "@/features/transactions/queries";
+import { db } from "@/shared/lib/db";
 import { collectInvoicePaymentCardIds } from "@/shared/lib/invoices/invoice-payment-transaction";
 import { assertFinancialReadAccess } from "@/shared/lib/payers/financial-access";
-import { db } from "@/shared/lib/db";
 
 export async function fetchTransactionsByIdsForViewer(
 	viewerUserId: string,

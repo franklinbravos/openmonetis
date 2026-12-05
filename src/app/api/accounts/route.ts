@@ -1,6 +1,4 @@
-import {
-	createAccountAction,
-} from "@/features/accounts/actions";
+import { createAccountAction } from "@/features/accounts/actions";
 import {
 	requireAuthSession,
 	runActionJson,

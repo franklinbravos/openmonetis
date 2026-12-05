@@ -19,7 +19,9 @@ function FeatureItem({
 			<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/12">
 				<Icon className="h-3.5 w-3.5 text-primary-foreground/70" />
 			</div>
-			<span className="text-sm font-medium text-primary-foreground/85">{text}</span>
+			<span className="text-sm font-medium text-primary-foreground/85">
+				{text}
+			</span>
 		</div>
 	);
 }

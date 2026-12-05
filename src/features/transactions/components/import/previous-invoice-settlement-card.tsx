@@ -112,17 +112,13 @@ export function PreviousInvoiceSettlementCard({
 						<span
 							className={cn(
 								"tabular-nums",
-								check.ok
-									? "font-medium"
-									: "font-medium text-warning",
+								check.ok ? "font-medium" : "font-medium text-warning",
 							)}
 						>
 							{check.value}
 						</span>
 						{check.detail ? (
-							<span className="text-warning">
-								({check.detail})
-							</span>
+							<span className="text-warning">({check.detail})</span>
 						) : check.note ? (
 							<span className="text-muted-foreground">({check.note})</span>
 						) : null}

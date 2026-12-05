@@ -21,8 +21,7 @@ export const EVENT_TYPE_STYLES: Record<
 		dot: "bg-primary",
 	},
 	installment: {
-		wrapper:
-			"bg-warning-surface text-warning",
+		wrapper: "bg-warning-surface text-warning",
 		dot: "bg-warning",
 	},
 	boleto: {
@@ -30,8 +29,7 @@ export const EVENT_TYPE_STYLES: Record<
 		dot: "bg-info",
 	},
 	card: {
-		wrapper:
-			"bg-primary-subtle text-primary",
+		wrapper: "bg-primary-subtle text-primary",
 		dot: "bg-chart-1",
 	},
 };

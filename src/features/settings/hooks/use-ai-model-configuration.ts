@@ -10,12 +10,12 @@ import {
 	useTransition,
 } from "react";
 import { toast } from "sonner";
-import { fetchProviderModelsClient } from "@/features/insights/lib/insights-api-client";
 import {
 	type AIProvider,
 	AVAILABLE_MODELS,
 	DEFAULT_PROVIDER,
 } from "@/features/insights/constants";
+import { fetchProviderModelsClient } from "@/features/insights/lib/insights-api-client";
 import { updateAiProviderSettingsClient } from "@/features/settings/lib/settings-api-client";
 import type { ListedProviderModel } from "@/shared/lib/ai/list-provider-models";
 import {

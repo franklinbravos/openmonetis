@@ -1,11 +1,11 @@
 "use client";
 
 import { RiCalculatorLine } from "@remixicon/react";
+import { shouldShowBoletoPaymentDate } from "@/features/transactions/lib/form-helpers";
 import { CalculatorDialogButton } from "@/shared/components/calculator/calculator-dialog";
 import { CurrencyInput } from "@/shared/components/ui/currency-input";
 import { DatePicker } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
-import { shouldShowBoletoPaymentDate } from "@/features/transactions/lib/form-helpers";
 import { EstablishmentInput } from "../../shared/establishment-input";
 import { InlinePeriodPicker } from "./inline-period-picker";
 import type { BasicFieldsSectionProps } from "./transaction-dialog-types";
@@ -16,7 +16,8 @@ export function BasicFieldsSection({
 	estabelecimentos,
 }: Omit<BasicFieldsSectionProps, "monthOptions">) {
 	const showInvoicePeriodPicker =
-		formState.paymentMethod === "Cartão de crédito" && Boolean(formState.cardId);
+		formState.paymentMethod === "Cartão de crédito" &&
+		Boolean(formState.cardId);
 	const isCreditCard = formState.paymentMethod === "Cartão de crédito";
 	const isBoleto = formState.paymentMethod === "Boleto";
 	const showBillDates = !isCreditCard;

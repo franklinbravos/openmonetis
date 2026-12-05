@@ -2,8 +2,8 @@ import {
 	fetchActionResult,
 	jsonRequestBody,
 } from "@/shared/lib/actions/action-api-client";
-import type { ActionResult } from "@/shared/lib/types/actions";
 import type { PayerSharePermission } from "@/shared/lib/payers/constants";
+import type { ActionResult } from "@/shared/lib/types/actions";
 
 export type PayerCreatePayload = {
 	name: string;
@@ -41,7 +41,9 @@ export async function updatePayerClient(
 	);
 }
 
-export async function deletePayerClient(payerId: string): Promise<ActionResult> {
+export async function deletePayerClient(
+	payerId: string,
+): Promise<ActionResult> {
 	return fetchActionResult(
 		`/api/payers/${payerId}`,
 		{

@@ -15,13 +15,13 @@ import {
 } from "react";
 import { toast } from "sonner";
 import {
-	createNoteClient,
-	updateNoteClient,
-} from "@/features/notes/lib/notes-api-client";
-import {
 	NoteAttachmentsField,
 	uploadNoteAttachment,
 } from "@/features/notes/components/note-attachments-field";
+import {
+	createNoteClient,
+	updateNoteClient,
+} from "@/features/notes/lib/notes-api-client";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {

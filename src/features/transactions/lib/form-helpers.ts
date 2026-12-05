@@ -187,7 +187,11 @@ export function resolveTransactionDueDate(input: {
 export function resolvePurchaseDateForSubmit(
 	state: Pick<
 		TransactionFormState,
-		"paymentMethod" | "purchaseDate" | "dueDate" | "boletoPaymentDate" | "isSettled"
+		| "paymentMethod"
+		| "purchaseDate"
+		| "dueDate"
+		| "boletoPaymentDate"
+		| "isSettled"
 	>,
 ): string {
 	if (state.paymentMethod === "Cartão de crédito") {
@@ -405,11 +409,7 @@ export function buildTransactionInitialState(
 				: transaction?.isSettled !== null &&
 						transaction?.isSettled !== undefined
 					? transaction.isSettled
-					: getDefaultIsSettled(
-							paymentMethod,
-							purchaseDate,
-							resolvedDueDate,
-						),
+					: getDefaultIsSettled(paymentMethod, purchaseDate, resolvedDueDate),
 	};
 }
 
@@ -448,7 +448,9 @@ export function enrichFormStateForSeriesBulkEdit(
 	state: TransactionFormState,
 	transaction: TransactionItem,
 ): TransactionFormState {
-	const perInstallment = Math.abs(Number.parseFloat(String(transaction.amount)));
+	const perInstallment = Math.abs(
+		Number.parseFloat(String(transaction.amount)),
+	);
 
 	if (
 		transaction.condition === "Parcelado" &&

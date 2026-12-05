@@ -15,8 +15,8 @@ import {
 	formatShortPeriodLabel,
 	getCurrentPeriod,
 	getDaysInPeriod,
-	getPeriodProgressContext,
 	getNextPeriod,
+	getPeriodProgressContext,
 	getPeriodPurchaseDateBounds,
 	getPreviousPeriod,
 	parsePeriod,
@@ -74,10 +74,7 @@ describe("navegação de períodos", () => {
 	});
 
 	it("getPeriodProgressContext marca mês em andamento", () => {
-		const context = getPeriodProgressContext(
-			"2025-09",
-			new Date(2025, 8, 7),
-		);
+		const context = getPeriodProgressContext("2025-09", new Date(2025, 8, 7));
 
 		expect(context.isPartialPeriod).toBe(true);
 		expect(context.daysElapsed).toBe(7);

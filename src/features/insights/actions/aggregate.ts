@@ -2,6 +2,7 @@ import { getDay } from "date-fns";
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { categories, financialAccounts, transactions } from "@/db/schema";
+import { buildInsightsComparisons } from "@/features/insights/lib/period-comparisons";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/shared/lib/accounts/constants";
 import { excludeTransactionsFromExcludedAccounts } from "@/shared/lib/accounts/query-filters";
 import { db } from "@/shared/lib/db";
@@ -9,8 +10,10 @@ import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { getAdminPayerId } from "@/shared/lib/payers/get-admin-id";
 import { callRpc, type RpcParams } from "@/shared/lib/supabase/rpc";
 import { safeToNumber } from "@/shared/utils/number";
-import { getPeriodProgressContext, getPreviousPeriod } from "@/shared/utils/period";
-import { buildInsightsComparisons } from "@/features/insights/lib/period-comparisons";
+import {
+	getPeriodProgressContext,
+	getPreviousPeriod,
+} from "@/shared/utils/period";
 
 const TRANSFERENCIA = "Transferência";
 
@@ -331,8 +334,7 @@ async function aggregateMonthDataInternal(userId: string, period: string) {
 		previousExpense,
 	});
 
-	const expenseForTrend =
-		comparisons.projectedMonthExpense ?? currentExpense;
+	const expenseForTrend = comparisons.projectedMonthExpense ?? currentExpense;
 
 	return {
 		month: period,

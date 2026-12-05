@@ -78,7 +78,6 @@ function resizeImageToBase64(file: File): Promise<string> {
 	});
 }
 
-
 interface PayerDialogProps {
 	mode: "create" | "update";
 	trigger?: React.ReactNode;

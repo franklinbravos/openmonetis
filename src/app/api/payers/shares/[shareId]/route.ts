@@ -1,6 +1,4 @@
-import {
-	deletePayerShareAction,
-} from "@/features/payers/actions";
+import { deletePayerShareAction } from "@/features/payers/actions";
 import { updatePayerSharePermissionAction } from "@/features/payers/actions/share-access";
 import {
 	requireAuthSession,

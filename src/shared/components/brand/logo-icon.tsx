@@ -40,7 +40,11 @@ export function LogoIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
 					/>
 				</marker>
 				<mask id={maskId}>
-					<rect width={LOGO_MARK.viewBox} height={LOGO_MARK.viewBox} fill="white" />
+					<rect
+						width={LOGO_MARK.viewBox}
+						height={LOGO_MARK.viewBox}
+						fill="white"
+					/>
 					<g
 						transform={dollarTransform}
 						stroke="black"
@@ -60,22 +64,13 @@ export function LogoIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
 				strokeLinecap="round"
 			>
 				<g transform="rotate(0 24 24)">
-					<path
-						d={LOGO_MARK.orbitArc}
-						markerEnd={`url(#${arrowId})`}
-					/>
+					<path d={LOGO_MARK.orbitArc} markerEnd={`url(#${arrowId})`} />
 				</g>
 				<g transform="rotate(120 24 24)">
-					<path
-						d={LOGO_MARK.orbitArc}
-						markerEnd={`url(#${arrowId})`}
-					/>
+					<path d={LOGO_MARK.orbitArc} markerEnd={`url(#${arrowId})`} />
 				</g>
 				<g transform="rotate(240 24 24)">
-					<path
-						d={LOGO_MARK.orbitArc}
-						markerEnd={`url(#${arrowId})`}
-					/>
+					<path d={LOGO_MARK.orbitArc} markerEnd={`url(#${arrowId})`} />
 				</g>
 			</g>
 			<circle

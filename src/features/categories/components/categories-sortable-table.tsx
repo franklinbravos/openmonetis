@@ -26,9 +26,9 @@ import {
 } from "@remixicon/react";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { reorderCategoriesClient } from "@/features/categories/lib/categories-api-client";
 import { CategoryHierarchyName } from "@/features/categories/components/category-hierarchy-name";
 import type { Category } from "@/features/categories/components/types";
+import { reorderCategoriesClient } from "@/features/categories/lib/categories-api-client";
 import {
 	applyCategoryDrop,
 	buildCategoryOrderUpdates,

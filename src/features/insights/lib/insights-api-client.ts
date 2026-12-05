@@ -1,6 +1,9 @@
 import type { GeneratedInsightsResult } from "@/features/insights/actions/generate";
 import type { ActionResult as InsightsActionResult } from "@/features/insights/actions/types";
-import { getApiOrigin, jsonRequestBody } from "@/shared/lib/actions/action-api-client";
+import {
+	getApiOrigin,
+	jsonRequestBody,
+} from "@/shared/lib/actions/action-api-client";
 
 async function fetchInsightsActionResult<T>(
 	path: string,

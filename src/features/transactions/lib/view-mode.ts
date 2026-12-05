@@ -6,7 +6,8 @@ export const TRANSACTIONS_VIEW_MODES = ["competencia", "fluxo-caixa"] as const;
 
 export type TransactionsViewMode = (typeof TRANSACTIONS_VIEW_MODES)[number];
 
-export const DEFAULT_TRANSACTIONS_VIEW_MODE: TransactionsViewMode = "competencia";
+export const DEFAULT_TRANSACTIONS_VIEW_MODE: TransactionsViewMode =
+	"competencia";
 
 export function parseTransactionsViewMode(
 	value: string | null | undefined,
@@ -18,11 +19,15 @@ export function parseTransactionsViewMode(
 	return DEFAULT_TRANSACTIONS_VIEW_MODE;
 }
 
-export function getTransactionsViewModeLabel(mode: TransactionsViewMode): string {
+export function getTransactionsViewModeLabel(
+	mode: TransactionsViewMode,
+): string {
 	return mode === "fluxo-caixa" ? "Fluxo de caixa" : "Competência";
 }
 
-export function getTransactionsViewModeSubtitle(mode: TransactionsViewMode): string {
+export function getTransactionsViewModeSubtitle(
+	mode: TransactionsViewMode,
+): string {
 	if (mode === "fluxo-caixa") {
 		return "Mostra o dinheiro conforme entra ou sai do caixa — parcelas aparecem no mês do pagamento ou da fatura.";
 	}

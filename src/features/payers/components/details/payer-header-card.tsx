@@ -124,10 +124,7 @@ export function PayerHeaderCard({
 								{payer.name}
 							</CardTitle>
 							{isAdmin ? (
-								<RiVerifiedBadgeFill
-									className="size-4 text-info"
-									aria-hidden
-								/>
+								<RiVerifiedBadgeFill className="size-4 text-info" aria-hidden />
 							) : null}
 							<Badge
 								variant={getStatusBadgeVariant(payer.status)}

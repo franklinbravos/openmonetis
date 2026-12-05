@@ -56,8 +56,7 @@ export function InsightsGeneratePanel({
 							</h2>
 							<p className="max-w-2xl text-muted-foreground text-sm leading-relaxed">
 								Para gerar insights, configure o provedor, a chave de API e o
-								modelo em{" "}
-								<strong>Ajustes → Inteligência artificial</strong>.
+								modelo em <strong>Ajustes → Inteligência artificial</strong>.
 							</p>
 						</div>
 

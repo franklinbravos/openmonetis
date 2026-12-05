@@ -9,15 +9,15 @@ import {
 	toModelContextLimits,
 } from "./models-dev-catalog";
 import {
-	isOpenCodeFreeModelId,
-	isOpenCodeZenBaseUrl,
-	OPENCODE_PLAN_ZEN_URL,
-} from "./opencode-plans";
-import {
 	buildOpenCodeGoHeaders,
 	createOpenCodeGoSessionId,
 	isOpenCodeGoBaseUrl,
 } from "./opencode-go-client";
+import {
+	isOpenCodeFreeModelId,
+	isOpenCodeZenBaseUrl,
+	OPENCODE_PLAN_ZEN_URL,
+} from "./opencode-plans";
 import type { ResolvedAiCredentials } from "./types";
 
 export type ModelContextLimits = {

@@ -15,16 +15,11 @@ import {
 	type CreatedCategory,
 } from "@/features/categories/components/create-category-inline-dialog";
 import type { Category } from "@/features/categories/components/types";
-import type { CreateInput, UpdateInput } from "@/features/transactions/actions/core";
+import type {
+	CreateInput,
+	UpdateInput,
+} from "@/features/transactions/actions/core";
 import { useTransactionsListOptional } from "@/features/transactions/components/transactions-list-provider";
-import {
-	confirmAttachmentUploadClient,
-	convertTransactionToRecurringClient,
-	createTransactionClient,
-	detachTransactionAttachmentClient,
-	getPresignedUploadUrlClient,
-	updateTransactionClient,
-} from "@/features/transactions/lib/transactions-api-client";
 import { groupAndSortCategories } from "@/features/transactions/lib/category-helpers";
 import {
 	applyFieldDependencies,
@@ -36,7 +31,14 @@ import {
 	normalizeSplitStateForSubmit,
 	resolvePurchaseDateForSubmit,
 } from "@/features/transactions/lib/form-helpers";
-import { writeLastTransactionDate } from "@/shared/lib/transaction-last-date";
+import {
+	confirmAttachmentUploadClient,
+	convertTransactionToRecurringClient,
+	createTransactionClient,
+	detachTransactionAttachmentClient,
+	getPresignedUploadUrlClient,
+	updateTransactionClient,
+} from "@/features/transactions/lib/transactions-api-client";
 import { useAppPreferences } from "@/shared/components/providers/app-preferences-provider";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -56,6 +58,7 @@ import {
 import { Label } from "@/shared/components/ui/label";
 import { useControlledState } from "@/shared/hooks/use-controlled-state";
 import type { CategoryType } from "@/shared/lib/categories/constants";
+import { writeLastTransactionDate } from "@/shared/lib/transaction-last-date";
 import { AttachmentFilePicker } from "../../attachments/attachment-file-picker";
 import { AttachmentSection } from "../../attachments/attachment-section";
 import type { SelectOption } from "../../types";
@@ -198,52 +201,52 @@ export function TransactionDialog({
 		formInitKeyRef.current = initKey;
 
 		const initial = buildTransactionInitialState(
-				transaction,
-				defaultPayerId,
-				defaultPeriod,
-				{
-					defaultAccountId,
-					defaultCardId,
-					defaultPaymentMethod,
-					defaultPurchaseDate,
-					defaultName,
-					defaultAmount,
-					defaultTransactionType,
-					isImporting,
-				},
-			);
+			transaction,
+			defaultPayerId,
+			defaultPeriod,
+			{
+				defaultAccountId,
+				defaultCardId,
+				defaultPaymentMethod,
+				defaultPurchaseDate,
+				defaultName,
+				defaultAmount,
+				defaultTransactionType,
+				isImporting,
+			},
+		);
 
-			// Derive credit card period on open when cardId is pre-filled (create only)
-			if (
-				mode !== "update" &&
-				initial.paymentMethod === "Cartão de crédito" &&
-				initial.cardId &&
-				initial.purchaseDate
-			) {
-				const card = cardOptions.find((opt) => opt.value === initial.cardId);
-				if (card?.closingDay) {
-					initial.period = deriveCreditCardPeriod(
-						initial.purchaseDate,
-						card.closingDay,
-						card.dueDay,
-					);
-				}
+		// Derive credit card period on open when cardId is pre-filled (create only)
+		if (
+			mode !== "update" &&
+			initial.paymentMethod === "Cartão de crédito" &&
+			initial.cardId &&
+			initial.purchaseDate
+		) {
+			const card = cardOptions.find((opt) => opt.value === initial.cardId);
+			if (card?.closingDay) {
+				initial.period = deriveCreditCardPeriod(
+					initial.purchaseDate,
+					card.closingDay,
+					card.dueDay,
+				);
 			}
+		}
 
-			let nextState = initial;
-			if (seriesEditScope === "all" && transaction?.seriesId) {
-				nextState = enrichFormStateForSeriesBulkEdit(initial, transaction);
-			}
+		let nextState = initial;
+		if (seriesEditScope === "all" && transaction?.seriesId) {
+			nextState = enrichFormStateForSeriesBulkEdit(initial, transaction);
+		}
 
-			setFormState(nextState);
-			setErrorMessage(null);
-			setPendingFiles([]);
-			setPendingDetachIds([]);
-			setPendingUploadFiles([]);
-			setExtrasOpen(Boolean(initial.note?.trim()));
-			setExtraAccountOptions([]);
-			setExtraCardOptions([]);
-			setExtraCategoryOptions([]);
+		setFormState(nextState);
+		setErrorMessage(null);
+		setPendingFiles([]);
+		setPendingDetachIds([]);
+		setPendingUploadFiles([]);
+		setExtrasOpen(Boolean(initial.note?.trim()));
+		setExtraAccountOptions([]);
+		setExtraCardOptions([]);
+		setExtraCategoryOptions([]);
 	}, [
 		dialogOpen,
 		transaction?.id,
@@ -459,7 +462,10 @@ export function TransactionDialog({
 		event.preventDefault();
 		setErrorMessage(null);
 
-		if (!formState.purchaseDate && formState.paymentMethod === "Cartão de crédito") {
+		if (
+			!formState.purchaseDate &&
+			formState.paymentMethod === "Cartão de crédito"
+		) {
 			const message = "Informe a data da transação.";
 			setErrorMessage(message);
 			toast.error(message);
@@ -691,8 +697,7 @@ export function TransactionDialog({
 					bulkInstallmentCount > 1
 						? formState.installmentAmountMode === "fixed"
 							? sanitizedAmount
-							: Math.round((sanitizedAmount / bulkInstallmentCount) * 100) /
-								100
+							: Math.round((sanitizedAmount / bulkInstallmentCount) * 100) / 100
 						: sanitizedAmount;
 
 				// Para lançamentos em série, passa os arquivos para a página confirmar
@@ -797,10 +802,7 @@ export function TransactionDialog({
 				}
 
 				for (const attachmentId of pendingDetachIds) {
-					await detachTransactionAttachmentClient(
-						transactionId,
-						attachmentId,
-					);
+					await detachTransactionAttachmentClient(transactionId, attachmentId);
 				}
 				for (const file of pendingUploadFiles) {
 					const presign = await getPresignedUploadUrlClient(transactionId, {
@@ -988,7 +990,6 @@ export function TransactionDialog({
 								}}
 								onCreateCard={() => setCardCreateOpen(true)}
 							/>
-
 						</div>
 
 						{/* Extras */}

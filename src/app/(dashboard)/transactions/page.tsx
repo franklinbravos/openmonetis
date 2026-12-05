@@ -20,8 +20,8 @@ import {
 	resolveTransactionPagination,
 } from "@/features/transactions/lib/page-helpers";
 import {
-	parseTransactionsViewMode,
 	getTransactionsViewModeSubtitle,
+	parseTransactionsViewMode,
 	TRANSACTIONS_VIEW_MODE_PARAM,
 } from "@/features/transactions/lib/view-mode";
 import {
@@ -92,10 +92,7 @@ export default async function Page({ searchParams }: PageProps) {
 			? fetchTransactionsCashFlowMonthSummaries(userId)
 			: fetchTransactionsMonthSummaries(userId);
 
-	await ensureOpenRecurrenceInstancesForPeriod(
-		dataOwnerUserId,
-		selectedPeriod,
-	);
+	await ensureOpenRecurrenceInstancesForPeriod(dataOwnerUserId, selectedPeriod);
 
 	const [transactionsPage, estabelecimentos, monthSummaries] =
 		await Promise.all([

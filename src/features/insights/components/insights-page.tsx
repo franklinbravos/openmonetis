@@ -14,13 +14,13 @@ import { ptBR } from "date-fns/locale";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-	deleteSavedInsightsClient,
-	generateInsightsClient,
-} from "@/features/insights/lib/insights-api-client";
-import {
 	savedInsightsQueryKey,
 	useSavedInsights,
 } from "@/features/insights/hooks/use-saved-insights";
+import {
+	deleteSavedInsightsClient,
+	generateInsightsClient,
+} from "@/features/insights/lib/insights-api-client";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";

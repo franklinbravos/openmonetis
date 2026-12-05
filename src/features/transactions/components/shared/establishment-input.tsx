@@ -135,10 +135,7 @@ export function EstablishmentInput({
 	};
 
 	const acceptSuggestedMatch = () => {
-		const match = resolveAutocompleteMatch(
-			value,
-			filteredEstabelecimentos,
-		);
+		const match = resolveAutocompleteMatch(value, filteredEstabelecimentos);
 		if (!match) {
 			return false;
 		}

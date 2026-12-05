@@ -3,16 +3,16 @@ import type { InstallmentSeriesOccurrence } from "@/features/transactions/action
 import type { TransactionItem } from "@/features/transactions/components/types";
 import type { TransactionsExportContext } from "@/features/transactions/lib/export-types";
 import {
-	type TransactionsViewMode,
 	TRANSACTIONS_VIEW_MODE_PARAM,
+	type TransactionsViewMode,
 } from "@/features/transactions/lib/view-mode";
+import type { PeriodCarouselMonth } from "@/shared/components/month-picker/period-carousel-types";
 import {
 	fetchActionResult,
 	fetchJsonData,
 	getApiOrigin,
 	jsonRequestBody,
 } from "@/shared/lib/actions/action-api-client";
-import type { PeriodCarouselMonth } from "@/shared/components/month-picker/period-carousel-types";
 import type { EligibleInstallment } from "@/shared/lib/installments/anticipation-types";
 import type { ActionResult } from "@/shared/lib/types/actions";
 

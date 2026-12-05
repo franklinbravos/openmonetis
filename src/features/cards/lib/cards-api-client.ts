@@ -76,8 +76,11 @@ export async function updateCardImportPdfPasswordSettingsClient(input: {
 	secret?: string;
 }): Promise<{ success: boolean; message?: string; error?: string }> {
 	const { cardId, ...body } = input;
-	return fetchActionResult(`/api/cards/${cardId}/import-pdf-password-settings`, {
-		method: "PATCH",
-		...jsonRequestBody(body),
-	});
+	return fetchActionResult(
+		`/api/cards/${cardId}/import-pdf-password-settings`,
+		{
+			method: "PATCH",
+			...jsonRequestBody(body),
+		},
+	);
 }

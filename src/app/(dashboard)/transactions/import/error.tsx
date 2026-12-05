@@ -64,8 +64,8 @@ export default function ImportError({
 							<>
 								Isso costuma acontecer após reiniciar o servidor de
 								desenvolvimento ou atualizar o app. Recarregue a página com{" "}
-								<strong>Cmd+Shift+R</strong> (Mac) ou <strong>Ctrl+Shift+R</strong>{" "}
-								(Windows/Linux).
+								<strong>Cmd+Shift+R</strong> (Mac) ou{" "}
+								<strong>Ctrl+Shift+R</strong> (Windows/Linux).
 							</>
 						) : (
 							"Ocorreu um problema ao abrir a revisão da importação. Tente novamente."

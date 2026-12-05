@@ -8,7 +8,9 @@ export function getApiOrigin() {
 	return window.location.origin;
 }
 
-export function jsonRequestBody(input: unknown): Pick<RequestInit, "headers" | "body"> {
+export function jsonRequestBody(
+	input: unknown,
+): Pick<RequestInit, "headers" | "body"> {
 	return {
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),

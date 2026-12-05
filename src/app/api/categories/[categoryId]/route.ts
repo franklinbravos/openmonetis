@@ -30,7 +30,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 
 	const { categoryId } = await context.params;
 	const input = await request.json();
-	return runActionJson(() => updateCategoryAction({ id: categoryId, ...input }));
+	return runActionJson(() =>
+		updateCategoryAction({ id: categoryId, ...input }),
+	);
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {

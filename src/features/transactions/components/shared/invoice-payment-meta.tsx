@@ -3,8 +3,8 @@
 import { RiBankCardLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatPeriod } from "@/features/transactions/lib/formatting-helpers";
 import type { TransactionItem } from "@/features/transactions/components/types";
+import { formatPeriod } from "@/features/transactions/lib/formatting-helpers";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { resolveCardBrandLogoSrc } from "@/shared/lib/cards/brand-assets";
@@ -13,10 +13,7 @@ import { resolveLogoSrc } from "@/shared/lib/logo";
 import { cn } from "@/shared/utils/ui";
 
 export function hasInvoicePaymentMeta(
-	item: Pick<
-		TransactionItem,
-		"invoicePaymentCardId" | "invoicePaymentPeriod"
-	>,
+	item: Pick<TransactionItem, "invoicePaymentCardId" | "invoicePaymentPeriod">,
 ): boolean {
 	return Boolean(item.invoicePaymentCardId && item.invoicePaymentPeriod);
 }
@@ -176,10 +173,12 @@ export function InvoicePaymentDetailsSection({
 				) : null}
 
 				<p className="text-xs text-muted-foreground">
-					Este lançamento quitou (ou amortizou) a fatura do cartão acima. O valor
-					saiu da conta{" "}
+					Este lançamento quitou (ou amortizou) a fatura do cartão acima. O
+					valor saiu da conta{" "}
 					{item.contaName ? (
-						<span className="font-medium text-foreground">{item.contaName}</span>
+						<span className="font-medium text-foreground">
+							{item.contaName}
+						</span>
 					) : (
 						"corrente"
 					)}
@@ -203,7 +202,12 @@ export function InvoicePaymentDetailsSection({
 					) : null}
 				</p>
 
-				<Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
+				<Button
+					asChild
+					variant="outline"
+					size="sm"
+					className="w-full sm:w-auto"
+				>
 					<Link href={invoiceHref}>Ver fatura completa</Link>
 				</Button>
 			</div>

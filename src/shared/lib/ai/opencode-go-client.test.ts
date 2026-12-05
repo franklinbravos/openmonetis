@@ -3,8 +3,8 @@ import {
 	buildOpenCodeGoHeaders,
 	createOpenCodeGoSessionId,
 	isOpenCodeGoBaseUrl,
-	OPENMONETIS_OPENCODE_USER_AGENT,
 	OPENCODE_GO_SESSION_HEADER,
+	OPENMONETIS_OPENCODE_USER_AGENT,
 } from "@/shared/lib/ai/opencode-go-client";
 
 describe("opencode-go-client", () => {

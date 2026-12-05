@@ -1,6 +1,4 @@
-import {
-	createPayerAction,
-} from "@/features/payers/actions";
+import { createPayerAction } from "@/features/payers/actions";
 import {
 	requireAuthSession,
 	runActionJson,

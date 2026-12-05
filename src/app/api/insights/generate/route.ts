@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateInsightsAction } from "@/features/insights/actions/generate";
-import { handleActionError } from "@/shared/lib/actions/helpers";
 import { requireAuthSession } from "@/shared/lib/actions/action-route-handler";
+import { handleActionError } from "@/shared/lib/actions/helpers";
 
 export async function POST(request: Request) {
 	const { unauthorized } = await requireAuthSession();
@@ -19,9 +19,7 @@ export async function POST(request: Request) {
 			body.period ?? "",
 			body.modelId ?? "",
 			body.userInstructions,
-			body.credentialOverride as Parameters<
-				typeof generateInsightsAction
-			>[3],
+			body.credentialOverride as Parameters<typeof generateInsightsAction>[3],
 		);
 
 		return NextResponse.json(result, {

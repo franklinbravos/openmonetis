@@ -53,14 +53,14 @@ import {
 } from "../dialogs/bulk-action-dialog";
 import { BulkImportDialog } from "../dialogs/bulk-import-dialog";
 import {
-	SeriesEditScopeDialog,
-	type SeriesEditScope,
-} from "../dialogs/series-edit-scope-dialog";
-import {
 	MassAddDialog,
 	type MassAddFormData,
 } from "../dialogs/mass-add-dialog";
 import { RefundTransactionDialog } from "../dialogs/refund-transaction-dialog";
+import {
+	type SeriesEditScope,
+	SeriesEditScopeDialog,
+} from "../dialogs/series-edit-scope-dialog";
 import {
 	SplitPairDialog,
 	type SplitPairScope,
@@ -550,10 +550,12 @@ function TransactionsPageContent({
 			name: pendingSplitEditData.name,
 			purchaseDate: pendingSplitEditData.purchaseDate,
 			period: pendingSplitEditData.period,
-			transactionType: pendingSplitEditData.transactionType as UpdateInput["transactionType"],
+			transactionType:
+				pendingSplitEditData.transactionType as UpdateInput["transactionType"],
 			amount: pendingSplitEditData.amount,
 			condition: pendingSplitEditData.condition as UpdateInput["condition"],
-			paymentMethod: pendingSplitEditData.paymentMethod as UpdateInput["paymentMethod"],
+			paymentMethod:
+				pendingSplitEditData.paymentMethod as UpdateInput["paymentMethod"],
 			payerId: pendingSplitEditData.payerId ?? null,
 			accountId: pendingSplitEditData.accountId ?? null,
 			cardId: pendingSplitEditData.cardId ?? null,
@@ -614,10 +616,7 @@ function TransactionsPageContent({
 		setPendingSplitEditData(null);
 	};
 
-	const openEditDialog = (
-		item: TransactionItem,
-		scope?: SeriesEditScope,
-	) => {
+	const openEditDialog = (item: TransactionItem, scope?: SeriesEditScope) => {
 		setSelectedTransaction(item);
 		setSeriesEditScope(scope);
 		setEditOpen(true);
@@ -1071,7 +1070,10 @@ function TransactionsPageContent({
 								setRecurrenceCount(value === "__open__" ? "" : value)
 							}
 						>
-							<SelectTrigger id="convert-recurrence-duration" className="w-full">
+							<SelectTrigger
+								id="convert-recurrence-duration"
+								className="w-full"
+							>
 								<SelectValue placeholder="Selecione">
 									{recurrenceCount
 										? `${recurrenceCount} meses`

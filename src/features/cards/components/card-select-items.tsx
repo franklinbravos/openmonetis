@@ -37,9 +37,7 @@ export function StatusSelectContent({ label }: { label: string }) {
 
 	return (
 		<span className="flex items-center gap-2">
-			<StatusDot
-				color={isActive ? "bg-success" : "bg-muted-foreground"}
-			/>
+			<StatusDot color={isActive ? "bg-success" : "bg-muted-foreground"} />
 			<span>{label}</span>
 		</span>
 	);

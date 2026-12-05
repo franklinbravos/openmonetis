@@ -53,9 +53,7 @@ export function InvoiceSummaryCardLive({
 
 		return {
 			...reconciliation,
-			delta: roundMoney(
-				reconciliation.sourceTotal - Math.abs(liveTotalAmount),
-			),
+			delta: roundMoney(reconciliation.sourceTotal - Math.abs(liveTotalAmount)),
 		};
 	}, [liveTotalAmount, reconciliation]);
 

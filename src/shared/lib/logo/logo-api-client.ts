@@ -1,6 +1,9 @@
 import { fetchActionResult } from "@/shared/lib/actions/action-api-client";
 
-export async function saveEstablishmentLogoClient(name: string, domain: string) {
+export async function saveEstablishmentLogoClient(
+	name: string,
+	domain: string,
+) {
 	return fetchActionResult("/api/logo/establishment", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },

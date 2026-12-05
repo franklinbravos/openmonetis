@@ -582,9 +582,7 @@ function ReviewDuplicateStatus({
 
 			{hasMismatch && validation ? (
 				<div className="min-w-0 rounded-md border border-warning/30 bg-warning/5 p-2 text-xs">
-					<p className="font-medium text-warning">
-						Diferenças encontradas:
-					</p>
+					<p className="font-medium text-warning">Diferenças encontradas:</p>
 					<ReviewMatchedExistingSummary validation={validation} />
 					<ul className="mt-1 space-y-1 break-words text-warning/90 whitespace-normal">
 						{validation.mismatches.map((mismatch) => (

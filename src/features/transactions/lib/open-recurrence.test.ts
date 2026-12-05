@@ -39,10 +39,7 @@ describe("dedupeRecurrenceTemplatesByPayer", () => {
 
 describe("buildOpenRecurrenceRowsToInsert", () => {
 	it("gera no máximo uma ocorrência por pagador no período", () => {
-		const anchorTemplates = [
-			baseTemplate,
-			{ ...baseTemplate, id: "tpl-dup" },
-		];
+		const anchorTemplates = [baseTemplate, { ...baseTemplate, id: "tpl-dup" }];
 
 		const rows = buildOpenRecurrenceRowsToInsert({
 			dataOwnerUserId: "user-1",

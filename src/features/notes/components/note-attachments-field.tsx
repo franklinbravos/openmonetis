@@ -10,12 +10,12 @@ import {
 } from "@remixicon/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import type { NoteAttachment } from "@/features/notes/components/types";
 import {
 	confirmNoteAttachmentUploadClient,
 	getPresignedNoteAttachmentUploadUrlClient,
 	removeNoteAttachmentClient,
 } from "@/features/notes/lib/notes-api-client";
-import type { NoteAttachment } from "@/features/notes/components/types";
 import { Button } from "@/shared/components/ui/button";
 import {
 	Dialog,

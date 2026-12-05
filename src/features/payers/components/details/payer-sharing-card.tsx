@@ -4,11 +4,11 @@ import { RiDeleteBin5Line } from "@remixicon/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { PayerGrantAccessForm } from "@/features/payers/components/details/payer-grant-access-form";
 import {
 	deletePayerShareClient,
 	updatePayerSharePermissionClient,
 } from "@/features/payers/lib/payers-api-client";
-import { PayerGrantAccessForm } from "@/features/payers/components/details/payer-grant-access-form";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {

@@ -738,7 +738,10 @@ export async function createMassTransactionsAction(
 		}
 
 		const inserted = await db.transaction(async (tx: typeof db) => {
-			return tx.insert(transactions).values(allRecords).returning({ id: transactions.id });
+			return tx
+				.insert(transactions)
+				.values(allRecords)
+				.returning({ id: transactions.id });
 		});
 
 		const notificationEntries = buildEntriesByPayer(notificationData);

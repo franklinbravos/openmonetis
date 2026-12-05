@@ -843,9 +843,7 @@ export function formatImportAiClientError(error: unknown): {
 		const message = error.message.trim();
 		return {
 			message: message || "Não foi possível concluir a análise com IA.",
-			log: message
-				? `${error.name}: ${message}`
-				: (error.stack ?? error.name),
+			log: message ? `${error.name}: ${message}` : (error.stack ?? error.name),
 		};
 	}
 

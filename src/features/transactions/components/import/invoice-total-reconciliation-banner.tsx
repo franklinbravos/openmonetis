@@ -195,9 +195,7 @@ export function InvoiceTotalReconciliationBanner({
 				<p
 					className={cn(
 						"text-xs tabular-nums",
-						isBalanced
-							? "text-positive"
-							: "text-foreground",
+						isBalanced ? "text-positive" : "text-foreground",
 					)}
 				>
 					Diferença em relação ao arquivo:{" "}
@@ -223,8 +221,8 @@ export function InvoiceTotalReconciliationBanner({
 						A diferença de {formatCurrency(Math.abs(reconciliation.delta))}{" "}
 						corresponde aos{" "}
 						<strong className="font-medium text-foreground">
-							{fileFinanceChargesLabel ?? "encargos da fatura"}{" "}
-							({formatCurrency(fileFinanceCharges ?? 0)})
+							{fileFinanceChargesLabel ?? "encargos da fatura"} (
+							{formatCurrency(fileFinanceCharges ?? 0)})
 						</strong>{" "}
 						declarados no resumo do PDF — eles entram separados dos lançamentos.
 						Selecione a linha de encargos na tabela para fechar o total.

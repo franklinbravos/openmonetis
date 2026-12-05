@@ -52,12 +52,14 @@ export function buildInsightsComparisons({
 				percentChange(currentIncome, previousIncome) ?? 0,
 			monthOverMonthExpenseChange:
 				percentChange(currentExpense, previousExpense) ?? 0,
-			dailyAverageExpense: periodContext.daysInMonth > 0
-				? currentExpense / periodContext.daysInMonth
-				: null,
-			dailyAverageIncome: periodContext.daysInMonth > 0
-				? currentIncome / periodContext.daysInMonth
-				: null,
+			dailyAverageExpense:
+				periodContext.daysInMonth > 0
+					? currentExpense / periodContext.daysInMonth
+					: null,
+			dailyAverageIncome:
+				periodContext.daysInMonth > 0
+					? currentIncome / periodContext.daysInMonth
+					: null,
 			previousMonthDailyAverageExpense:
 				previousMonthDays > 0 ? previousExpense / previousMonthDays : null,
 			previousMonthDailyAverageIncome:
@@ -74,7 +76,8 @@ export function buildInsightsComparisons({
 	const daysElapsed = periodContext.daysElapsed;
 	const dailyAverageExpense =
 		daysElapsed > 0 ? currentExpense / daysElapsed : null;
-	const dailyAverageIncome = daysElapsed > 0 ? currentIncome / daysElapsed : null;
+	const dailyAverageIncome =
+		daysElapsed > 0 ? currentIncome / daysElapsed : null;
 	const previousMonthDailyAverageExpense =
 		previousMonthDays > 0 ? previousExpense / previousMonthDays : null;
 	const previousMonthDailyAverageIncome =

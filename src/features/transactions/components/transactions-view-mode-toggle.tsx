@@ -5,8 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import {
 	DEFAULT_TRANSACTIONS_VIEW_MODE,
-	type TransactionsViewMode,
 	TRANSACTIONS_VIEW_MODE_PARAM,
+	type TransactionsViewMode,
 } from "@/features/transactions/lib/view-mode";
 import {
 	ToggleGroup,

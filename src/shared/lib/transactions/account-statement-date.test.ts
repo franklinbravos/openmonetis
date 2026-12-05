@@ -63,4 +63,3 @@ describe("resolveAccountTransactionPeriod", () => {
 		).toBe("2026-10");
 	});
 });
-

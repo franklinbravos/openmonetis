@@ -1,7 +1,7 @@
 "use server";
 
-import { generateObject, generateText, type LanguageModel } from "ai";
 import { randomUUID } from "node:crypto";
+import { generateObject, generateText, type LanguageModel } from "ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { transactions } from "@/db/schema";
@@ -560,8 +560,13 @@ export async function prepareImportAiAnalysisAction(
 			return resolved.result;
 		}
 
-		const { modelId, modelLabel, existingCandidates, existingSnapshots, credentials } =
-			resolved.context;
+		const {
+			modelId,
+			modelLabel,
+			existingCandidates,
+			existingSnapshots,
+			credentials,
+		} = resolved.context;
 		const partitioned = partitionImportAiRows(
 			input.rows as ImportAiAnalysisRowInput[],
 		);

@@ -3,11 +3,11 @@ import { RiCalendarCheckLine, RiLoader4Line } from "@remixicon/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { cancelInstallmentAnticipationClient } from "@/features/transactions/lib/transactions-api-client";
 import {
 	installmentAnticipationsQueryKey,
 	useInstallmentAnticipations,
 } from "@/features/transactions/hooks/use-installment-anticipations";
+import { cancelInstallmentAnticipationClient } from "@/features/transactions/lib/transactions-api-client";
 import { ConfirmActionDialog } from "@/shared/components/confirm-action-dialog";
 import { Button } from "@/shared/components/ui/button";
 import {

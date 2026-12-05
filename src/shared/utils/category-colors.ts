@@ -11,8 +11,7 @@ export const CATEGORY_COLORS = Array.from(
 function hashNameToIndex(name: string): number {
 	let hash = 0;
 	for (let characterIndex = 0; characterIndex < name.length; characterIndex++) {
-		hash =
-			name.charCodeAt(characterIndex) + ((hash << 5) - hash);
+		hash = name.charCodeAt(characterIndex) + ((hash << 5) - hash);
 	}
 	return Math.abs(hash) % CHART_PALETTE_SIZE;
 }

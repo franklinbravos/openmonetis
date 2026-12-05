@@ -8,7 +8,6 @@ import {
 	useEffect,
 	useState,
 } from "react";
-import { fetchTransactionByIdClient } from "@/features/transactions/lib/transactions-api-client";
 import { fetchInvoiceTotalClient } from "@/features/invoices/lib/invoices-api-client";
 import {
 	currencyFormatter,
@@ -16,6 +15,7 @@ import {
 	formatPeriod,
 	getPayerDisplayName,
 } from "@/features/transactions/lib/formatting-helpers";
+import { fetchTransactionByIdClient } from "@/features/transactions/lib/transactions-api-client";
 import { EstablishmentLogo } from "@/shared/components/entity-avatar";
 import { TransactionTypeBadge } from "@/shared/components/transaction-type-badge";
 import {
@@ -35,19 +35,19 @@ import {
 	DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Separator } from "@/shared/components/ui/separator";
-import { resolveLogoSrc } from "@/shared/lib/logo";
 import { buildCardInvoiceHref } from "@/shared/lib/invoices/invoice-payment-transaction";
+import { resolveLogoSrc } from "@/shared/lib/logo";
 import { getAvatarSrc } from "@/shared/lib/payers/utils";
 import { getCategoryColorFromName } from "@/shared/utils/category-colors";
 import { formatDate, parseLocalDateString } from "@/shared/utils/date";
 import { getIconComponent, getPaymentMethodIcon } from "@/shared/utils/icons";
 import { AttachmentSection } from "../attachments/attachment-section";
+import { InstallmentSeriesList } from "../shared/installment-series-list";
+import { InstallmentTimeline } from "../shared/installment-timeline";
 import {
 	hasInvoicePaymentMeta,
 	InvoicePaymentDetailsSection,
 } from "../shared/invoice-payment-meta";
-import { InstallmentSeriesList } from "../shared/installment-series-list";
-import { InstallmentTimeline } from "../shared/installment-timeline";
 import type { TransactionItem } from "../types";
 
 interface TransactionDetailsDialogProps {
@@ -125,7 +125,9 @@ export function TransactionDetailsDialog({
 		})
 			.then((result) => {
 				if (cancelled) return;
-				setInvoiceTotal(result.success ? (result.data?.totalAmount ?? null) : null);
+				setInvoiceTotal(
+					result.success ? (result.data?.totalAmount ?? null) : null,
+				);
 			})
 			.catch(() => {
 				if (!cancelled) setInvoiceTotal(null);
@@ -137,12 +139,7 @@ export function TransactionDetailsDialog({
 		return () => {
 			cancelled = true;
 		};
-	}, [
-		open,
-		resolvedTransaction,
-		transaction,
-		transaction?.id,
-	]);
+	}, [open, resolvedTransaction, transaction, transaction?.id]);
 
 	if (!transaction) return null;
 

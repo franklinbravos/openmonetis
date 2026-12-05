@@ -17,12 +17,8 @@ export function InsightsAiConfigBanner({
 	providerSettings,
 	className,
 }: InsightsAiConfigBannerProps) {
-	const {
-		isConfigured,
-		providerName,
-		selectedModelLabel,
-		hasInvalidKey,
-	} = getInsightsAiConfigState(selectedModelId, providerSettings);
+	const { isConfigured, providerName, selectedModelLabel, hasInvalidKey } =
+		getInsightsAiConfigState(selectedModelId, providerSettings);
 
 	if (!isConfigured) {
 		return null;
@@ -39,7 +35,9 @@ export function InsightsAiConfigBanner({
 				<RiSparklingLine className="size-4 shrink-0 text-primary" aria-hidden />
 				<span className="truncate">
 					Modelo{" "}
-					<strong className="font-medium text-foreground">{providerName}</strong>
+					<strong className="font-medium text-foreground">
+						{providerName}
+					</strong>
 					{" · "}
 					{selectedModelLabel}
 					{hasInvalidKey ? " · chave ilegível" : ""}

@@ -71,9 +71,8 @@ const CATEGORY_COLORS: Record<
 
 export function InsightsGrid({ insights, action }: InsightsGridProps) {
 	const formattedPeriod = displayPeriod(insights.month);
-	const [selectedInsight, setSelectedInsight] = useState<SelectedInsight | null>(
-		null,
-	);
+	const [selectedInsight, setSelectedInsight] =
+		useState<SelectedInsight | null>(null);
 
 	return (
 		<div className="space-y-6">
@@ -139,7 +138,10 @@ export function InsightsGrid({ insights, action }: InsightsGridProps) {
 										)}
 									>
 										<RiChatAi3Line
-											className={cn("mt-0.5 size-4 shrink-0", colors.chatAiIcon)}
+											className={cn(
+												"mt-0.5 size-4 shrink-0",
+												colors.chatAiIcon,
+											)}
 										/>
 										<span className="min-w-0 flex-1 text-sm leading-snug">
 											{item.text}

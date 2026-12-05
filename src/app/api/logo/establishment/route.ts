@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import {
-	removeEstablishmentLogoAction,
-	saveEstablishmentLogoAction,
-} from "@/shared/lib/logo/establishment-logo-actions";
-import {
 	requireAuthSession,
 	runActionJson,
 } from "@/shared/lib/actions/action-route-handler";
+import {
+	removeEstablishmentLogoAction,
+	saveEstablishmentLogoAction,
+} from "@/shared/lib/logo/establishment-logo-actions";
 
 export async function POST(request: Request) {
 	const { unauthorized } = await requireAuthSession();

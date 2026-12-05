@@ -500,8 +500,7 @@ export function ImportConfirmDialog({
 												/>
 												{accountBalance.orphanSyntheticTransferCount > 0 ? (
 													<li className="text-[11px] text-muted-foreground leading-relaxed">
-														{accountBalance.orphanSyntheticTransferCount}{" "}
-														perna
+														{accountBalance.orphanSyntheticTransferCount} perna
 														{accountBalance.orphanSyntheticTransferCount !== 1
 															? "s"
 															: ""}{" "}
@@ -509,7 +508,8 @@ export function ImportConfirmDialog({
 														{accountBalance.orphanSyntheticTransferCount !== 1
 															? "s"
 															: ""}{" "}
-														({formatCurrency(
+														(
+														{formatCurrency(
 															Math.abs(
 																accountBalance.orphanSyntheticTransferAmount,
 															),
@@ -522,8 +522,8 @@ export function ImportConfirmDialog({
 														{accountBalance.orphanSyntheticTransferCount !== 1
 															? "s"
 															: ""}{" "}
-														ao confirmar — costumam sobrar ao importar a conta do
-														outro lado antes desta.
+														ao confirmar — costumam sobrar ao importar a conta
+														do outro lado antes desta.
 													</li>
 												) : (
 													<li className="text-[11px] text-muted-foreground leading-relaxed">
@@ -673,9 +673,7 @@ export function ImportConfirmDialog({
 										{check.value}
 									</span>
 									{check.detail ? (
-										<span className="text-warning">
-											({check.detail})
-										</span>
+										<span className="text-warning">({check.detail})</span>
 									) : check.note ? (
 										<span className="text-muted-foreground">
 											({check.note})
@@ -811,7 +809,9 @@ export function ImportConfirmDialog({
 							) : null}
 							{invoicePayment.alreadyPaid.fileTotal != null ? (
 								<li className="flex items-center gap-1.5">
-									<span className="text-muted-foreground">Total do arquivo</span>
+									<span className="text-muted-foreground">
+										Total do arquivo
+									</span>
 									<span className="font-medium tabular-nums">
 										{formatCurrency(invoicePayment.alreadyPaid.fileTotal)}
 									</span>

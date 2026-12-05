@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchProviderModelsAction } from "@/features/insights/actions/fetch-provider-models";
-import { handleActionError } from "@/shared/lib/actions/helpers";
 import { requireAuthSession } from "@/shared/lib/actions/action-route-handler";
+import { handleActionError } from "@/shared/lib/actions/helpers";
 
 export async function POST(request: Request) {
 	const { unauthorized } = await requireAuthSession();

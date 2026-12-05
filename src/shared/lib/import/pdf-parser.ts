@@ -82,8 +82,7 @@ const ITAU_SECTION_END_RE =
 const ITAU_PAYMENT_RE =
 	/pagamento\s+efetuado|pagamento\s+recebido|cr[eé]dito\s+do\s+cart[aã]o/i;
 
-const ITAU_LINE_TXN_RE =
-	/^(\d{2}\/\d{2})\s+(.+?)\s+(-?[\d.]+,\d{2})(?:\s.*)?$/;
+const ITAU_LINE_TXN_RE = /^(\d{2}\/\d{2})\s+(.+?)\s+(-?[\d.]+,\d{2})(?:\s.*)?$/;
 
 /** Insere quebras antes de lançamentos em blocos contínuos do PDF Itaú. */
 function normalizeItauSectionText(section: string): string {
@@ -221,7 +220,7 @@ function parseItauInternationalSection(
 	const transactions: ImportedTransaction[] = [];
 	const normalized = normalizeItauSectionText(section);
 	const intlLineRe =
-		/^(\d{2}\/\d{2})\s+(.+?)\s+([\d.]+,\d{2})\s+[\d.]+\,\d{2}\s+BRL/i;
+		/^(\d{2}\/\d{2})\s+(.+?)\s+([\d.]+,\d{2})\s+[\d.]+,\d{2}\s+BRL/i;
 
 	for (const line of normalized
 		.split(/\r?\n/)
@@ -306,7 +305,11 @@ function parseItauFinanceCharges(
 
 	return [
 		{
-			externalId: makeSyntheticExternalId([dueDate, description, String(amount)]),
+			externalId: makeSyntheticExternalId([
+				dueDate,
+				description,
+				String(amount),
+			]),
 			date: dueDate,
 			amount,
 			description,

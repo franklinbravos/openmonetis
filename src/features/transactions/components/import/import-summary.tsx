@@ -314,9 +314,7 @@ export function ImportSummary({
 					<span>{uncategorized} sem categoria</span>
 				) : (
 					selected > 0 && (
-						<span className="text-positive">
-							todas categorizadas ✓
-						</span>
+						<span className="text-positive">todas categorizadas ✓</span>
 					)
 				)}
 
@@ -324,9 +322,7 @@ export function ImportSummary({
 					<span>{withoutPayer} sem pessoa</span>
 				) : (
 					selected > 0 && (
-						<span className="text-positive">
-							todas com pessoa ✓
-						</span>
+						<span className="text-positive">todas com pessoa ✓</span>
 					)
 				)}
 			</div>

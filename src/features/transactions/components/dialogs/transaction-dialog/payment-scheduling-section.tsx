@@ -55,9 +55,7 @@ function SchedulingToggleCard({
 				aria-pressed={active}
 				className={cn(
 					"flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors",
-					active
-						? "hover:bg-current/5"
-						: "hover:bg-muted/40",
+					active ? "hover:bg-current/5" : "hover:bg-muted/40",
 				)}
 			>
 				<div className="flex min-w-0 items-start gap-2.5">
@@ -79,9 +77,7 @@ function SchedulingToggleCard({
 				<span
 					className={cn(
 						"flex size-8 shrink-0 items-center justify-center rounded-md transition-colors",
-						active
-							? "bg-current/10 text-current"
-							: "text-muted-foreground",
+						active ? "bg-current/10 text-current" : "text-muted-foreground",
 					)}
 				>
 					{active ? (
@@ -261,59 +257,63 @@ export function PaymentSchedulingSection({
 			</SchedulingToggleCard>
 
 			{recurringOnly ? null : (
-			<SchedulingToggleCard
-				title="Parcelamento"
-				description="Divide o valor em parcelas ou repete o mesmo valor por parcela."
-				active={isInstallment}
-				onToggle={() => setSchedulingMode(isInstallment ? "none" : "parcelado")}
-				ariaLabel={
-					isInstallment ? "Desativar parcelamento" : "Ativar parcelamento"
-				}
-				icon={<RiStackLine className="size-4" aria-hidden />}
-				activeClassName="border-info/25 bg-info/5"
-			>
-				<div className="space-y-1">
-					<Label htmlFor="installmentCount">Quantidade de parcelas</Label>
-					<Select
-						value={formState.installmentCount}
-						onValueChange={(value) => onFieldChange("installmentCount", value)}
-					>
-						<SelectTrigger id="installmentCount" className="w-full">
-							<SelectValue placeholder="Selecione">
-								{installmentSummary}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{[...Array(23)].map((_, index) => {
-								const count = index + 2;
-								return (
-									<SelectItem key={count} value={String(count)}>
-										{getInstallmentSummary(count)}
-									</SelectItem>
-								);
-							})}
-						</SelectContent>
-					</Select>
-				</div>
+				<SchedulingToggleCard
+					title="Parcelamento"
+					description="Divide o valor em parcelas ou repete o mesmo valor por parcela."
+					active={isInstallment}
+					onToggle={() =>
+						setSchedulingMode(isInstallment ? "none" : "parcelado")
+					}
+					ariaLabel={
+						isInstallment ? "Desativar parcelamento" : "Ativar parcelamento"
+					}
+					icon={<RiStackLine className="size-4" aria-hidden />}
+					activeClassName="border-info/25 bg-info/5"
+				>
+					<div className="space-y-1">
+						<Label htmlFor="installmentCount">Quantidade de parcelas</Label>
+						<Select
+							value={formState.installmentCount}
+							onValueChange={(value) =>
+								onFieldChange("installmentCount", value)
+							}
+						>
+							<SelectTrigger id="installmentCount" className="w-full">
+								<SelectValue placeholder="Selecione">
+									{installmentSummary}
+								</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								{[...Array(23)].map((_, index) => {
+									const count = index + 2;
+									return (
+										<SelectItem key={count} value={String(count)}>
+											{getInstallmentSummary(count)}
+										</SelectItem>
+									);
+								})}
+							</SelectContent>
+						</Select>
+					</div>
 
-				<div className="space-y-2">
-					<p className="text-xs font-medium text-foreground">
-						Como usar o valor
-					</p>
-					<InstallmentModeOption
-						label="Dividir o valor total"
-						description="O valor informado acima será repartido entre as parcelas."
-						selected={formState.installmentAmountMode === "total"}
-						onSelect={() => setInstallmentAmountMode("total")}
-					/>
-					<InstallmentModeOption
-						label="Valor fixo por parcela"
-						description="Cada parcela terá exatamente o valor informado acima."
-						selected={formState.installmentAmountMode === "fixed"}
-						onSelect={() => setInstallmentAmountMode("fixed")}
-					/>
-				</div>
-			</SchedulingToggleCard>
+					<div className="space-y-2">
+						<p className="text-xs font-medium text-foreground">
+							Como usar o valor
+						</p>
+						<InstallmentModeOption
+							label="Dividir o valor total"
+							description="O valor informado acima será repartido entre as parcelas."
+							selected={formState.installmentAmountMode === "total"}
+							onSelect={() => setInstallmentAmountMode("total")}
+						/>
+						<InstallmentModeOption
+							label="Valor fixo por parcela"
+							description="Cada parcela terá exatamente o valor informado acima."
+							selected={formState.installmentAmountMode === "fixed"}
+							onSelect={() => setInstallmentAmountMode("fixed")}
+						/>
+					</div>
+				</SchedulingToggleCard>
 			)}
 		</div>
 	);

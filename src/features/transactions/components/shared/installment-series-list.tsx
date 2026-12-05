@@ -3,11 +3,11 @@
 import { RiAlertLine, RiCheckLine, RiFlashlightLine } from "@remixicon/react";
 import { useEffect, useState } from "react";
 import type { InstallmentSeriesOccurrence } from "@/features/transactions/actions/installment-series";
-import { fetchInstallmentSeriesClient } from "@/features/transactions/lib/transactions-api-client";
 import {
 	currencyFormatter,
 	formatPeriod,
 } from "@/features/transactions/lib/formatting-helpers";
+import { fetchInstallmentSeriesClient } from "@/features/transactions/lib/transactions-api-client";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";

@@ -4,8 +4,8 @@ import {
 	fetchSavedInsights,
 	savedInsightsPeriodSchema,
 } from "@/features/insights/queries";
-import { handleActionError } from "@/shared/lib/actions/helpers";
 import { requireAuthSession } from "@/shared/lib/actions/action-route-handler";
+import { handleActionError } from "@/shared/lib/actions/helpers";
 import { getOptionalUserSession } from "@/shared/lib/auth/server";
 
 const PRIVATE_RESPONSE_HEADERS = {

@@ -1,6 +1,10 @@
 "use client";
 
-import { RiArrowRightDownLine, RiArrowRightLine, RiArrowRightUpLine } from "@remixicon/react";
+import {
+	RiArrowRightDownLine,
+	RiArrowRightLine,
+	RiArrowRightUpLine,
+} from "@remixicon/react";
 import { usePrivacyMode } from "@/shared/components/providers/privacy-provider";
 import { formatCurrency, formatCurrencyCompact } from "@/shared/utils/currency";
 import { cn } from "@/shared/utils/ui";
@@ -164,12 +168,18 @@ export function Money({
 			)}
 			aria-label={shouldHide ? "Valor oculto" : displayValue}
 			data-privacy={shouldHide ? "hidden" : undefined}
-			title={shouldHide ? "Valor oculto — passe o mouse para revelar" : undefined}
+			title={
+				shouldHide ? "Valor oculto — passe o mouse para revelar" : undefined
+			}
 		>
 			{showIcon && !shouldHide ? (
 				<DirectionIcon amount={amount} variant={variant} />
 			) : null}
-			<span className={cn(shouldHide && "blur-sm hover:blur-none focus-within:blur-none")}>
+			<span
+				className={cn(
+					shouldHide && "blur-sm hover:blur-none focus-within:blur-none",
+				)}
+			>
 				{shouldHide ? privacyMask : displayValue}
 			</span>
 		</span>

@@ -16,7 +16,5 @@ export async function POST(request: Request, context: RouteContext) {
 
 	const { payerId } = await context.params;
 	const input = await request.json();
-	return runActionJson(() =>
-		sendPayerSummaryAction({ payerId, ...input }),
-	);
+	return runActionJson(() => sendPayerSummaryAction({ payerId, ...input }));
 }

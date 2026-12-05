@@ -37,8 +37,7 @@ export function SeriesEditScopeDialog({
 	const seriesLabel =
 		seriesType === "installment" ? "parcelamento" : "recorrência";
 
-	const isKnownFirst =
-		currentNumber != null ? currentNumber <= 1 : false;
+	const isKnownFirst = currentNumber != null ? currentNumber <= 1 : false;
 	const showFutureOption = !isKnownFirst && (totalCount ?? 0) > 1;
 
 	useEffect(() => {
@@ -95,8 +94,8 @@ export function SeriesEditScopeDialog({
 					<DialogTitle>Como deseja alterar?</DialogTitle>
 					<DialogDescription>
 						Este lançamento faz parte de um {seriesLabel}
-						{installmentHint}. Escolha se a alteração vale só para este registro,
-						a partir dele ou para toda a série desde o primeiro.
+						{installmentHint}. Escolha se a alteração vale só para este
+						registro, a partir dele ou para toda a série desde o primeiro.
 					</DialogDescription>
 				</DialogHeader>
 

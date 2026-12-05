@@ -6,7 +6,8 @@ const RELOAD_KEY = "openmonetis:chunk-reload";
 
 function isChunkLoadMessage(message: string): boolean {
 	return (
-		message.includes("Failed to load chunk") || message.includes("ChunkLoadError")
+		message.includes("Failed to load chunk") ||
+		message.includes("ChunkLoadError")
 	);
 }
 

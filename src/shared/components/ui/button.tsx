@@ -17,10 +17,8 @@ const buttonVariants = cva(
 					"border border-border bg-card shadow-sm hover:bg-accent hover:text-accent-foreground",
 				secondary:
 					"bg-secondary text-secondary-foreground hover:bg-secondary/80",
-				subtle:
-					"bg-primary-subtle text-primary hover:bg-primary-subtle/80",
-				ghost:
-					"hover:bg-accent hover:text-accent-foreground",
+				subtle: "bg-primary-subtle text-primary hover:bg-primary-subtle/80",
+				ghost: "hover:bg-accent hover:text-accent-foreground",
 				link: "text-primary underline-offset-4 hover:underline",
 				navbar:
 					"bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-foreground focus-visible:outline-ring/40",
