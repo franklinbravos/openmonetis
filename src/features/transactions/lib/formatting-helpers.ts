@@ -77,3 +77,28 @@ export function getPayerDisplayName(name?: string | null): string {
 	if (!name?.trim()) return label;
 	return label.split(/\s+/)[0] ?? label;
 }
+
+/**
+ * Rótulo "Venc. …" para boleto, ou `null` quando ele não informaria nada.
+ *
+ * A lista agrupa os lançamentos por `purchaseDate`, e boleto em aberto grava o
+ * vencimento nessa mesma data — o selo repetiria o cabeçalho do dia em que a
+ * linha já está. Ele só diz algo quando as duas datas divergem, que é o caso do
+ * boleto já pago: a linha vai para o dia do pagamento e o vencimento é outro.
+ */
+export function resolveBoletoDueDateLabel(
+	{
+		paymentMethod,
+		dueDate,
+		purchaseDate,
+	}: {
+		paymentMethod: string;
+		dueDate: string | null | undefined;
+		purchaseDate: string | null | undefined;
+	},
+	formatDate: (value: string) => string,
+): string | null {
+	if (paymentMethod !== "Boleto" || !dueDate) return null;
+	if (dueDate.slice(0, 10) === purchaseDate?.slice(0, 10)) return null;
+	return `Venc. ${formatDate(dueDate)}`;
+}

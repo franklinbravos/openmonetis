@@ -11,6 +11,7 @@ import { canManageFamilyTransaction } from "@/features/transactions/lib/access-h
 import { DEFAULT_TRANSACTIONS_COLUMN_ORDER } from "@/features/transactions/lib/column-order";
 import {
 	getPayerDisplayName,
+	resolveBoletoDueDateLabel,
 	resolvePayerLabel,
 } from "@/features/transactions/lib/formatting-helpers";
 import {
@@ -37,11 +38,20 @@ import { resolveTransferAccountsPreview } from "@/shared/lib/transfers/utils";
 import { formatDate } from "@/shared/utils/date";
 import { getConditionIcon, getPaymentMethodIcon } from "@/shared/utils/icons";
 import { cn } from "@/shared/utils/ui";
-import { TransferAccountsPreviewBadge } from "../shared/transfer-accounts-preview";
 import { InvoicePaymentMetaLine } from "../shared/invoice-payment-meta";
+import { TransferAccountsPreviewBadge } from "../shared/transfer-accounts-preview";
 import type { TransactionItem } from "../types";
 import { TransactionActionsMenu } from "./transaction-actions-menu";
 import { TransactionSettlementButton } from "./transaction-settlement-button";
+
+/*
+ * As colunas que não são primárias não viram coluna de verdade: elas são
+ * reaproveitadas na segunda linha do lançamento, embaixo da descrição. Por isso
+ * o ícone é pequeno e a altura uniforme — com avatar de 32px ao lado de ícone de
+ * 16px a linha ficava serrilhada e mais alta que o próprio título.
+ */
+const META_CHIP_CLASS =
+	"inline-flex min-w-0 items-center gap-1.5 [&_svg]:size-3.5";
 
 type BuildColumnsArgs = {
 	financialDataOwnerId: string;
@@ -186,6 +196,8 @@ function buildColumns({
 					isDivided,
 					isAnticipated,
 					hasAttachments,
+					transactionType,
+					categoriaName,
 				} = row.original;
 
 				const installmentBadge =
@@ -193,9 +205,10 @@ function buildColumns({
 						? `${currentInstallment} de ${installmentCount}`
 						: null;
 
-				const isBoleto = paymentMethod === "Boleto" && dueDate;
-				const dueDateLabel =
-					isBoleto && dueDate ? `Venc. ${formatDate(dueDate)}` : null;
+				const dueDateLabel = resolveBoletoDueDateLabel(
+					{ paymentMethod, dueDate, purchaseDate },
+					formatDate,
+				);
 				const hasNote = Boolean(note?.trim().length);
 				const isLastInstallment =
 					currentInstallment === installmentCount &&
@@ -237,13 +250,27 @@ function buildColumns({
 									) : null}
 								</span>
 							)}
-							<span className="font-semibold leading-snug break-words">
-								{name}
-							</span>
-							{isInvoicePayment ? (
-								<InvoicePaymentMetaLine item={row.original} compact />
-							) : null}
-							<span className="flex flex-wrap items-center gap-1">
+							{/*
+							 * Título e sinalizadores na mesma linha: sozinhos embaixo, um
+							 * único ícone (uma anotação, por exemplo) virava uma linha
+							 * órfã sob a descrição.
+							 */}
+							<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<span className="font-semibold leading-snug break-words">
+									{name}
+								</span>
+								<TransactionTypeBadge
+									kind={
+										(categoriaName === "Saldo inicial"
+											? "Saldo inicial"
+											: transactionType) as
+											| "Despesa"
+											| "Receita"
+											| "Transferência"
+											| "Saldo inicial"
+									}
+									className="h-5 px-1.5 shadow-none"
+								/>
 								{isDivided && (
 									<Tooltip>
 										<TooltipTrigger asChild>
@@ -349,6 +376,9 @@ function buildColumns({
 									</Tooltip>
 								) : null}
 							</span>
+							{isInvoicePayment ? (
+								<InvoicePaymentMetaLine item={row.original} compact />
+							) : null}
 						</span>
 					</span>
 				);
@@ -367,6 +397,7 @@ function buildColumns({
 						kind={
 							type as "Despesa" | "Receita" | "Transferência" | "Saldo inicial"
 						}
+						className="h-5 px-1.5 shadow-none"
 					/>
 				);
 			},
@@ -399,9 +430,9 @@ function buildColumns({
 				const condition = row.original.condition;
 				const icon = getConditionIcon(condition);
 				return (
-					<span className="flex items-center gap-2">
+					<span className={META_CHIP_CLASS}>
 						{icon}
-						<span>{condition}</span>
+						<span className="truncate">{condition}</span>
 					</span>
 				);
 			},
@@ -413,9 +444,11 @@ function buildColumns({
 				const method = row.original.paymentMethod;
 				const icon = getPaymentMethodIcon(method);
 				return (
-					<span className="flex items-center gap-2">
+					<span className={META_CHIP_CLASS}>
 						{icon}
-						<span>{getPaymentMethodTableLabel(method)}</span>
+						<span className="truncate">
+							{getPaymentMethodTableLabel(method)}
+						</span>
 					</span>
 				);
 			},
@@ -429,13 +462,13 @@ function buildColumns({
 					return <span className="text-muted-foreground">—</span>;
 				}
 				return (
-					<span className="flex items-center gap-2">
+					<span className={META_CHIP_CLASS}>
 						<CategoryIconBadge
 							icon={categoriaIcon}
 							name={categoriaName}
-							size="sm"
+							size="xs"
 						/>
-						<span>{categoriaName}</span>
+						<span className="truncate">{categoriaName}</span>
 					</span>
 				);
 			},
@@ -451,9 +484,9 @@ function buildColumns({
 				const initial = displayName.charAt(0).toUpperCase() || "?";
 				const content = (
 					<>
-						<Avatar className="size-8">
+						<Avatar className="size-5">
 							<AvatarImage src={avatarSrc} alt={`Avatar de ${label}`} />
-							<AvatarFallback className="text-xs font-medium uppercase">
+							<AvatarFallback className="text-[9px] font-medium uppercase">
 								{initial}
 							</AvatarFallback>
 						</Avatar>
@@ -461,14 +494,12 @@ function buildColumns({
 					</>
 				);
 				if (!payerId) {
-					return (
-						<span className="inline-flex items-center gap-2">{content}</span>
-					);
+					return <span className={META_CHIP_CLASS}>{content}</span>;
 				}
 				return (
 					<Link
 						href={`/payers/${payerId}`}
-						className="inline-flex items-center gap-2 hover:underline"
+						className={cn(META_CHIP_CLASS, "hover:underline")}
 						title={label}
 					>
 						{content}
@@ -486,7 +517,12 @@ function buildColumns({
 						: null;
 
 				if (transferAccounts) {
-					return <TransferAccountsPreviewBadge accounts={transferAccounts} />;
+					return (
+						<TransferAccountsPreviewBadge
+							accounts={transferAccounts}
+							variant="compact"
+						/>
+					);
 				}
 
 				const {
@@ -513,11 +549,11 @@ function buildColumns({
 				);
 
 				const content = (
-					<span className="inline-flex items-center gap-2">
+					<span className={META_CHIP_CLASS}>
 						{logoSrc && (
-							<Avatar className="size-8">
+							<Avatar className="size-5">
 								<AvatarImage src={logoSrc} alt={`Logo de ${label}`} />
-								<AvatarFallback className="text-xs font-medium uppercase">
+								<AvatarFallback className="text-[9px] font-medium uppercase">
 									{label}
 								</AvatarFallback>
 							</Avatar>

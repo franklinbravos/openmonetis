@@ -26,7 +26,7 @@ import {
 	type AttachmentSizeOption,
 } from "@/features/transactions/lib/attachments-config";
 import {
-	DEFAULT_TRANSACTIONS_COLUMN_ORDER,
+	sanitizeTransactionsColumnOrder,
 	TRANSACTIONS_COLUMN_LABELS,
 } from "@/features/transactions/lib/column-order";
 import { Button } from "@/shared/components/ui/button";
@@ -98,9 +98,7 @@ export function PreferencesForm({
 		initialExtratoNoteAsColumn,
 	);
 	const [columnOrder, setColumnOrder] = useState<string[]>(
-		initialColumnOrder && initialColumnOrder.length > 0
-			? initialColumnOrder
-			: DEFAULT_TRANSACTIONS_COLUMN_ORDER,
+		sanitizeTransactionsColumnOrder(initialColumnOrder),
 	);
 	const [attachmentMaxSizeMb, setAttachmentMaxSizeMb] =
 		useState<AttachmentSizeOption>(

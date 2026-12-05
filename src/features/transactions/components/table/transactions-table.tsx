@@ -71,6 +71,41 @@ import { TransactionsMobileList } from "./transactions-mobile-list";
  */
 const PRIMARY_COLUMN_IDS = new Set(["select", "name", "amount", "actions"]);
 
+/*
+ * A borda que separa um lançamento do outro precisa morar na célula: com
+ * `border-collapse: collapse`, o `border-b-0` das células da primeira linha
+ * vence a borda da `<tr>` e nada é pintado.
+ */
+const META_CELL_CLASS = "border-b border-border/60 pt-0 pb-3";
+
+/*
+ * O tipo (Despesa/Receita) sobe para a linha do título — lá ele fica junto do
+ * que identifica o lançamento, e sai da linha de baixo, que é onde a ordem
+ * importa.
+ */
+const META_HIDDEN_COLUMN_IDS = new Set(["transactionType"]);
+
+/*
+ * Em tela larga os metadados deixam de ser uma fila que quebra onde couber e
+ * viram colunas de largura fixa: como toda linha usa as mesmas trilhas, condição,
+ * forma de pagamento, categoria, pessoa e conta ficam alinhadas verticalmente ao
+ * longo da lista — e ocupam a largura que sobrava à direita. Abaixo de `lg` o
+ * grid é ignorado e volta a ser `flex-wrap`.
+ *
+ * As trilhas têm largura máxima em vez de fração: com `fr` elas esticavam com a
+ * tela e abriam vãos de 400px entre um dado e outro — alinhado, mas esparso. Com
+ * o teto, o bloco de metadados termina onde começam os valores.
+ */
+const META_COLUMN_TRACKS: Record<string, string> = {
+	condition: "8.5rem",
+	paymentMethod: "10.5rem",
+	categoriaName: "minmax(0,15rem)",
+	pagadorName: "9.5rem",
+	contaCartao: "minmax(0,14rem)",
+	note: "minmax(0,18rem)",
+};
+const META_COLUMN_FALLBACK_TRACK = "minmax(0,12rem)";
+
 import { TransactionsPagination } from "./transactions-pagination";
 
 type TransactionsTableProps = {
@@ -461,10 +496,11 @@ export function TransactionsTable({
 					<TableCell
 						key={cell.id}
 						className={cn(
-							"border-b-0 pb-0",
+							"border-b-0 pt-3 pb-0",
 							cell.column.id === "name"
 								? "w-full max-w-0 whitespace-normal align-top"
 								: "align-middle",
+							cell.column.id === "amount" && "text-right",
 						)}
 					>
 						{flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -482,9 +518,20 @@ export function TransactionsTable({
 	const renderTransactionMetaRow = (row: Row<TransactionItem>) => {
 		const metaCells = row
 			.getVisibleCells()
-			.filter((cell) => !PRIMARY_COLUMN_IDS.has(cell.column.id));
+			.filter(
+				(cell) =>
+					!PRIMARY_COLUMN_IDS.has(cell.column.id) &&
+					!META_HIDDEN_COLUMN_IDS.has(cell.column.id),
+			);
 
 		if (metaCells.length === 0) return null;
+
+		const metaGridTemplate = metaCells
+			.map(
+				(cell) =>
+					META_COLUMN_TRACKS[cell.column.id] ?? META_COLUMN_FALLBACK_TRACK,
+			)
+			.join(" ");
 
 		return (
 			<TableRow
@@ -502,17 +549,21 @@ export function TransactionsTable({
 						: undefined
 				}
 			>
-				<TableCell className="pt-0" />
-				<TableCell colSpan={2} className="pt-0">
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+				<TableCell className={META_CELL_CLASS} />
+				<TableCell colSpan={2} className={META_CELL_CLASS}>
+					{/* O recuo alinha os metadados com a descrição, não com o logo. */}
+					<div
+						className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-10 text-muted-foreground text-xs lg:grid lg:gap-x-4"
+						style={{ gridTemplateColumns: metaGridTemplate }}
+					>
 						{metaCells.map((cell) => (
-							<span key={cell.id} className="inline-flex items-center">
+							<span key={cell.id} className="inline-flex min-w-0 items-center">
 								{flexRender(cell.column.columnDef.cell, cell.getContext())}
 							</span>
 						))}
 					</div>
 				</TableCell>
-				<TableCell className="pt-0" />
+				<TableCell className={META_CELL_CLASS} />
 			</TableRow>
 		);
 	};
@@ -545,7 +596,13 @@ export function TransactionsTable({
 								{headerGroup.headers
 									.filter((header) => PRIMARY_COLUMN_IDS.has(header.column.id))
 									.map((header) => (
-										<TableHead key={header.id} className="whitespace-nowrap">
+										<TableHead
+											key={header.id}
+											className={cn(
+												"whitespace-nowrap",
+												header.column.id === "amount" && "text-right",
+											)}
+										>
 											{header.isPlaceholder
 												? null
 												: flexRender(
@@ -561,10 +618,13 @@ export function TransactionsTable({
 						{groupTransactionsByDate
 							? groupedRows.map((group, groupIndex) => (
 									<Fragment key={`${group.date || group.label}-${groupIndex}`}>
-										<TableRow className="border-y bg-muted/40 hover:bg-muted/60">
+										<TableRow className="border-b-0 hover:bg-transparent">
 											<TableCell
 												colSpan={visibleColumnCount}
-												className="h-9 px-3 py-2 text-xs font-semibold text-muted-foreground"
+												className={cn(
+													"border-b-0 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
+													groupIndex === 0 ? "pt-1" : "pt-5",
+												)}
 											>
 												{group.label}
 											</TableCell>

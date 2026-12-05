@@ -34,10 +34,11 @@ import { getConditionIcon, getPaymentMethodIcon } from "@/shared/utils/icons";
 import { cn } from "@/shared/utils/ui";
 import {
 	getPayerDisplayName,
+	resolveBoletoDueDateLabel,
 	resolvePayerLabel,
 } from "../../lib/formatting-helpers";
-import { TransferAccountsPreviewBadge } from "../shared/transfer-accounts-preview";
 import { InvoicePaymentMetaLine } from "../shared/invoice-payment-meta";
+import { TransferAccountsPreviewBadge } from "../shared/transfer-accounts-preview";
 import type { TransactionItem } from "../types";
 import { TransactionActionsMenu } from "./transaction-actions-menu";
 import { TransactionSettlementButton } from "./transaction-settlement-button";
@@ -195,9 +196,14 @@ function TransactionMobileCard({
 		item.currentInstallment && item.installmentCount
 			? `${item.currentInstallment} de ${item.installmentCount}`
 			: null;
-	const isBoleto = item.paymentMethod === "Boleto" && item.dueDate;
-	const dueDateLabel =
-		isBoleto && item.dueDate ? `Venc. ${formatDate(item.dueDate)}` : null;
+	const dueDateLabel = resolveBoletoDueDateLabel(
+		{
+			paymentMethod: item.paymentMethod,
+			dueDate: item.dueDate,
+			purchaseDate: item.purchaseDate,
+		},
+		formatDate,
+	);
 	const hasNote = Boolean(item.note?.trim().length);
 	const isLastInstallment =
 		item.currentInstallment === item.installmentCount &&

@@ -20,10 +20,8 @@ import {
 	TRANSACTION_TYPES,
 } from "@/features/transactions/lib/constants";
 import { resolveTransactionDueDate } from "@/features/transactions/lib/form-helpers";
-import {
-	resolveInvoicePaymentTransactionMeta,
-	type InvoicePaymentCardSnapshot,
-} from "@/shared/lib/invoices/invoice-payment-transaction";
+import type { TransactionsViewMode } from "@/features/transactions/lib/view-mode";
+import { DEFAULT_TRANSACTIONS_VIEW_MODE } from "@/features/transactions/lib/view-mode";
 import {
 	ACCOUNT_AUTO_INVOICE_NOTE_PREFIX,
 	INITIAL_BALANCE_CONDITION,
@@ -39,14 +37,16 @@ import {
 } from "@/shared/lib/categories/tree";
 import { db } from "@/shared/lib/db";
 import {
+	type InvoicePaymentCardSnapshot,
+	resolveInvoicePaymentTransactionMeta,
+} from "@/shared/lib/invoices/invoice-payment-transaction";
+import {
 	PAYER_ROLE_ADMIN,
 	PAYER_ROLE_THIRD_PARTY,
 } from "@/shared/lib/payers/constants";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { callRpc } from "@/shared/lib/supabase/rpc";
 import { parseLocalDateString, toDateOnlyString } from "@/shared/utils/date";
-import type { TransactionsViewMode } from "@/features/transactions/lib/view-mode";
-import { DEFAULT_TRANSACTIONS_VIEW_MODE } from "@/features/transactions/lib/view-mode";
 import { getPeriodPurchaseDateBounds } from "@/shared/utils/period";
 import { slugify } from "@/shared/utils/string";
 
@@ -708,7 +708,7 @@ export const mapTransactionsData = (
 			currentInstallment: item.currentInstallment ?? null,
 			dueDate: resolveTransactionDueDate({
 				dueDate: item.dueDate,
-				paymentMethod: item.paymentMethod,
+				paymentMethod: item.paymentMethod ?? "",
 				isSettled: item.isSettled,
 				purchaseDate: item.purchaseDate,
 				boletoPaymentDate: item.boletoPaymentDate,

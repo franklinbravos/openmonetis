@@ -10,6 +10,11 @@ import { getIconComponent } from "@/shared/utils/icons";
 import { cn } from "@/shared/utils/ui";
 
 const sizeVariants = {
+	xs: {
+		container: "size-5",
+		icon: "size-3",
+		text: "text-[9px]",
+	},
 	sm: {
 		container: "size-8",
 		icon: "size-4",
@@ -34,7 +39,7 @@ interface CategoryIconBadgeProps {
 	icon?: string | null;
 	/** Nome da categoria — define cor e iniciais de fallback */
 	name: string;
-	/** Tamanho do badge: sm (32px), md (36px), lg (48px) */
+	/** Tamanho do badge: xs (20px), sm (32px), md (36px), lg (48px) */
 	size?: CategoryIconBadgeSize;
 	/** Classes adicionais para o container */
 	className?: string;
