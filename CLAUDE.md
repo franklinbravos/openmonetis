@@ -53,6 +53,10 @@ Se um contrato cruza dominios, ele deve morar em `src/shared/`.
 
 Pela mesma razao, `src/features/invoices` importa `TransactionDialog`, `fetchTransactionByIdAction` e `fetchTransactionDialogOptionsAction` de `src/features/transactions`: o pagamento de fatura **e** um lancamento, e edita-lo por um formulario proprio duplicaria a regra de conta, categoria e divisao. A pagina da fatura tambem renderiza a secao de lancamentos da feature. Nao tratar como bug.
 
+**Excecao intencional: `mcp` depende de varias features**
+
+`src/features/mcp` e a camada de integracao do servidor MCP (Claude): suas ferramentas chamam as Server Actions e queries de `transactions`, `accounts`, `cards`, `invoices`, `categories`, `budgets`, `payers`, `notes`, `inbox`, `dashboard` e `pluggy`. Reaproveitar as actions e o objetivo — reescrever a regra de negocio no MCP criaria uma segunda fonte de verdade. As actions enxergam o dono do token via `runWithApiIdentity` (`src/shared/lib/auth/api-identity.ts`). Nenhuma outra feature deve importar de `mcp`. Ao criar ou alterar uma action relevante, avaliar se a ferramenta correspondente em `src/features/mcp/tools/` precisa acompanhar.
+
 Exemplos comuns:
 
 - auth: `src/shared/lib/auth/*`
@@ -117,6 +121,8 @@ src/
 │   ├── inbox/
 │   ├── attachments/
 │   ├── reports/
+│   ├── pluggy/                    # Open Finance: credenciais, conexões, sync → pré-lançamentos
+│   ├── mcp/                       # servidor MCP (Claude)
 │   └── settings/
 ├── shared/
 │   ├── components/
