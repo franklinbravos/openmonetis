@@ -622,6 +622,57 @@ export const inboxItems = pgTable(
 	}),
 );
 
+export const loans = pgTable(
+	"emprestimos",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		lender: text("credor").notNull(),
+		description: text("descricao"),
+		status: text("status").notNull().default("aberto"), // aberto | quitado
+		note: text("anotacao"),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+		updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		userIdIdx: index("emprestimos_user_id_idx").on(table.userId),
+	}),
+);
+
+export const loanMovements = pgTable(
+	"emprestimo_movimentos",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		loanId: uuid("emprestimo_id")
+			.notNull()
+			.references(() => loans.id, { onDelete: "cascade" }),
+		kind: text("tipo").notNull(), // entrada | pagamento
+		amount: numeric("valor", { precision: 12, scale: 2 }).notNull(),
+		date: date("data", { mode: "date" }).notNull(),
+		transactionId: uuid("lancamento_id").references(() => transactions.id, {
+			onDelete: "set null",
+		}),
+		note: text("anotacao"),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		loanIdIdx: index("emprestimo_movimentos_emprestimo_id_idx").on(
+			table.loanId,
+		),
+	}),
+);
+
 export const dashboardNotificationStates = pgTable(
 	"dashboard_notification_states",
 	{

@@ -53,9 +53,13 @@ Se um contrato cruza dominios, ele deve morar em `src/shared/`.
 
 Pela mesma razao, `src/features/invoices` importa `TransactionDialog`, `fetchTransactionByIdAction` e `fetchTransactionDialogOptionsAction` de `src/features/transactions`: o pagamento de fatura **e** um lancamento, e edita-lo por um formulario proprio duplicaria a regra de conta, categoria e divisao. A pagina da fatura tambem renderiza a secao de lancamentos da feature. Nao tratar como bug.
 
+**Excecao intencional: `loans` depende de `transactions`**
+
+`src/features/loans` usa `createTransactionAction` e `deleteTransactionAction` de `src/features/transactions`: a baixa de um emprestimo **e** um lancamento de saida, e recriar a regra de conta, periodo e pagador duplicaria a fonte de verdade. Nao tratar como bug.
+
 **Excecao intencional: `mcp` depende de varias features**
 
-`src/features/mcp` e a camada de integracao do servidor MCP (Claude): suas ferramentas chamam as Server Actions e queries de `transactions`, `accounts`, `cards`, `invoices`, `categories`, `budgets`, `payers`, `notes`, `inbox` e `dashboard`. Reaproveitar as actions e o objetivo — reescrever a regra de negocio no MCP criaria uma segunda fonte de verdade. As actions enxergam o dono do token via `runWithApiIdentity` (`src/shared/lib/auth/api-identity.ts`). Nenhuma outra feature deve importar de `mcp`. Ao criar ou alterar uma action relevante, avaliar se a ferramenta correspondente em `src/features/mcp/tools/` precisa acompanhar.
+`src/features/mcp` e a camada de integracao do servidor MCP (Claude): suas ferramentas chamam as Server Actions e queries de `transactions`, `accounts`, `cards`, `invoices`, `categories`, `budgets`, `loans`, `payers`, `notes`, `inbox` e `dashboard`. Reaproveitar as actions e o objetivo — reescrever a regra de negocio no MCP criaria uma segunda fonte de verdade. As actions enxergam o dono do token via `runWithApiIdentity` (`src/shared/lib/auth/api-identity.ts`). Nenhuma outra feature deve importar de `mcp`. Ao criar ou alterar uma action relevante, avaliar se a ferramenta correspondente em `src/features/mcp/tools/` precisa acompanhar.
 
 Exemplos comuns:
 
@@ -88,6 +92,7 @@ src/
 │   │   │   ├── [categoryId]/
 │   │   │   └── history/
 │   │   ├── budgets/
+│   │   ├── loans/
 │   │   ├── payers/
 │   │   │   └── [payerId]/
 │   │   ├── notes/
@@ -114,6 +119,7 @@ src/
 │   ├── accounts/
 │   ├── categories/
 │   ├── budgets/
+│   ├── loans/
 │   ├── payers/
 │   ├── notes/
 │   ├── insights/
@@ -250,6 +256,7 @@ Layouts, `loading.tsx` e metadata continuam em `src/app/`.
 | `contas` | `accounts` |
 | `categorias` | `categories` |
 | `orcamentos` | `budgets` |
+| `emprestimos` | `loans` |
 | `pessoas` | `payers` |
 
 > **Nota:** o conceito de "pagador" foi renomeado para **"pessoa"** na UI (labels, toasts, textos visíveis ao usuário). O código, rotas e schema continuam usando o termo original em inglês (`payer`, `payerId`, `adminPayerId`) e em português interno (`pagador` como variável). Não renomear esses identificadores — a divergência entre UI e código é intencional e documentada.

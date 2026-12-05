@@ -53,6 +53,7 @@ const revalidateConfig = {
 	transactions: ["/transactions", "/accounts", "/attachments"],
 	inbox: ["/inbox", "/transactions", "/dashboard"],
 	attachments: ["/attachments"],
+	loans: ["/loans", "/transactions", "/accounts"],
 } as const;
 
 /** Entities whose mutations should invalidate the dashboard cache */
@@ -66,6 +67,7 @@ const DASHBOARD_ENTITIES: ReadonlySet<string> = new Set([
 	"notifications",
 	"inbox",
 	"recurring",
+	"loans",
 ]);
 
 /**

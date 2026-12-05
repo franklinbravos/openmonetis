@@ -76,6 +76,8 @@ A ideia é simples: ter um lugar onde consigo ver todas as minhas contas, cartõ
 
 🎯 **Orçamentos** — Defina limites por categoria e acompanhe o progresso.
 
+🤝 **Empréstimos** — Controle o dinheiro que pegou emprestado com pessoas: entradas vinculadas aos lançamentos, baixas conforme for pagando e saldo devedor por credor.
+
 💸 **Parcelamentos avançados** — Séries de parcelas, antecipação com cálculo de desconto, análise consolidada.
 
 🤖 **Insights com IA** — Análises geradas por Claude, GPT, Gemini, MiniMax, OpenRouter ou modelos locais via Ollama. Insights personalizados e histórico salvo.
@@ -607,6 +609,7 @@ O OpenMonetis expõe um servidor [MCP](https://modelcontextprotocol.io) em `/api
 | Cartões e faturas | `create_card`, `update_card`, `delete_card`, `list_invoices`, `get_invoice`, `set_invoice_payment_status`, `update_invoice_payment_date`, `adjust_invoice_total`, `register_invoice_payments` |
 | Categorias | `create_category`, `update_category`, `delete_category`, `set_transaction_category`, `move_category_transactions` |
 | Orçamentos | `list_budgets`, `create_budget`, `update_budget`, `delete_budget`, `copy_budgets_from_previous_month` |
+| Empréstimos | `list_loans`, `create_loan`, `update_loan`, `delete_loan`, `add_loan_entry`, `register_loan_payment`, `remove_loan_movement` |
 | Pessoas | `create_payer`, `update_payer`, `delete_payer` |
 | Anotações | `list_notes`, `create_note`, `update_note`, `archive_note`, `delete_note` |
 | Pré-lançamentos | `list_inbox`, `process_inbox_item`, `discard_inbox_item`, `delete_inbox_item` |
@@ -802,6 +805,7 @@ openmonetis/
 │   │   ├── accounts/              # Contas bancárias
 │   │   ├── categories/            # Categorias e histórico
 │   │   ├── budgets/               # Orçamentos
+│   │   ├── loans/                 # Empréstimos de pessoas e baixas
 │   │   ├── payers/                # Pagadores e compartilhamento
 │   │   ├── inbox/                 # Pré-lançamentos do Companion
 │   │   ├── insights/              # Análises com IA
