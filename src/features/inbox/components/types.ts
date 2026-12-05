@@ -12,6 +12,12 @@ export interface InboxItem {
 	parsedName: string | null;
 	parsedAmount: string | null;
 	status: string;
+	/** Origem externa (ex.: Pluggy) e sugestões para a revisão. */
+	externalId?: string | null;
+	accountId?: string | null;
+	cardId?: string | null;
+	transactionType?: string | null;
+	paymentMethod?: string | null;
 	transactionId: string | null;
 	processedAt: Date | null;
 	discardedAt: Date | null;

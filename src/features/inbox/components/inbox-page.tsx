@@ -369,6 +369,9 @@ export function InboxPage({
 		: null;
 
 	const matchedCartaoId = useMemo(() => {
+		// Origem com vínculo explícito (Pluggy) vence a adivinhação pelo nome.
+		if (itemToProcess?.cardId) return itemToProcess.cardId;
+		if (itemToProcess?.accountId) return null;
 		const appName = itemToProcess?.sourceAppName?.toLowerCase();
 		if (!appName) return null;
 		for (const option of cardOptions) {
@@ -377,7 +380,18 @@ export function InboxPage({
 				return option.value;
 		}
 		return null;
-	}, [itemToProcess?.sourceAppName, cardOptions]);
+	}, [
+		itemToProcess?.cardId,
+		itemToProcess?.accountId,
+		itemToProcess?.sourceAppName,
+		cardOptions,
+	]);
+
+	const suggestedPaymentMethod = matchedCartaoId
+		? "Cartão de crédito"
+		: (itemToProcess?.paymentMethod ?? null);
+	const suggestedTransactionType =
+		itemToProcess?.transactionType === "Receita" ? "Receita" : "Despesa";
 
 	const showTabActions = (status: InboxStatus) =>
 		activeStatus === status &&
@@ -506,8 +520,9 @@ export function InboxPage({
 				defaultName={defaultName}
 				defaultAmount={defaultAmount}
 				defaultCardId={matchedCartaoId}
-				defaultPaymentMethod={matchedCartaoId ? "Cartão de crédito" : null}
-				defaultTransactionType="Despesa"
+				defaultAccountId={itemToProcess?.accountId ?? null}
+				defaultPaymentMethod={suggestedPaymentMethod}
+				defaultTransactionType={suggestedTransactionType}
 				forceShowTransactionType
 				onSuccess={handleLancamentoSuccess}
 			/>

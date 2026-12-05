@@ -96,7 +96,8 @@ function buildCsp(): string {
 		"font-src 'self'",
 		`connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com ${connectExtras}`,
 		"worker-src 'self' blob:",
-		`frame-src 'self' https://accounts.google.com${storageOrigin ? ` ${storageOrigin}` : ""}`,
+		// connect.pluggy.ai: widget de conexão bancária (Open Finance), em iframe.
+		`frame-src 'self' https://accounts.google.com https://connect.pluggy.ai${storageOrigin ? ` ${storageOrigin}` : ""}`,
 		"object-src 'none'",
 		"base-uri 'self'",
 		"form-action 'self'",
@@ -306,12 +307,7 @@ export default async function proxy(request: NextRequest) {
 			return new NextResponse("Unauthorized", { status: 401 });
 		}
 
-		return redirectKeepingSession(
-			request,
-			"/",
-			sessionCookies,
-			authHeaders,
-		);
+		return redirectKeepingSession(request, "/", sessionCookies, authHeaders);
 	}
 
 	const response = sessionResponse;
