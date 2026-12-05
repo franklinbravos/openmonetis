@@ -239,6 +239,7 @@ export async function updateTransactionAction(
 				id: true,
 				note: true,
 				period: true,
+				amount: true,
 				transactionType: true,
 				condition: true,
 				paymentMethod: true,
@@ -255,6 +256,7 @@ export async function updateTransactionAction(
 					id: string;
 					note: string | null;
 					period: string;
+					amount: string;
 					transactionType: string;
 					condition: string;
 					paymentMethod: string;
@@ -291,7 +293,14 @@ export async function updateTransactionAction(
 			dueDate: data.dueDate,
 			boletoPaymentDate: data.boletoPaymentDate,
 		});
-		const amountSign: 1 | -1 = data.transactionType === "Despesa" ? -1 : 1;
+		// Transferência guarda o sentido no sinal (saída negativa, entrada
+		// positiva): editar uma perna não pode virar a saída em entrada.
+		const keepsTransferOutflow =
+			data.transactionType === "Transferência" &&
+			existing.transactionType === "Transferência" &&
+			Number(existing.amount) < 0;
+		const amountSign: 1 | -1 =
+			data.transactionType === "Despesa" || keepsTransferOutflow ? -1 : 1;
 		const amountCents = Math.round(Math.abs(data.amount) * 100);
 		const normalizedAmount = centsToDecimalString(amountCents * amountSign);
 		const normalizedSettled =

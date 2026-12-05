@@ -27,9 +27,12 @@ import { fetchPayersWithAccess } from "@/shared/lib/payers/access";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { noteSchema, uuidSchema } from "@/shared/lib/schemas/common";
 import { callRpcOne } from "@/shared/lib/supabase/rpc";
-import { addMonthsToDate, parseLocalDateString } from "@/shared/utils/date";
 import { resolveAccountTransactionPeriod } from "@/shared/lib/transactions/account-statement-date";
-import { formatDate } from "@/shared/utils/date";
+import {
+	addMonthsToDate,
+	parseLocalDateString,
+	toDateOnlyString,
+} from "@/shared/utils/date";
 import { addMonthsToPeriod, MONTH_NAMES } from "@/shared/utils/period";
 
 // ============================================================================
@@ -299,7 +302,9 @@ type TransactionPeriodInput = {
 };
 
 /** Período de fatura para cartão; vencimento/pagamento para conta, Pix e débito. */
-export function resolveTransactionPeriod(input: TransactionPeriodInput): string {
+export function resolveTransactionPeriod(
+	input: TransactionPeriodInput,
+): string {
 	if (input.cardId) {
 		return resolvePeriod(input.purchaseDate, input.period);
 	}
@@ -781,11 +786,11 @@ export const buildTransactionRecords = ({
 		return resolveAccountTransactionPeriod({
 			paymentMethod: data.paymentMethod,
 			isSettled: settled,
-			purchaseDate: formatDate(occurrencePurchaseDate),
-			dueDate: occurrenceDueDate ? formatDate(occurrenceDueDate) : null,
-			boletoPaymentDate: occurrenceBoletoPaymentDate
-				? formatDate(occurrenceBoletoPaymentDate)
-				: null,
+			// ISO (AAAA-MM-DD): `formatDate` é para exibição ("sex., 02 de out.")
+			// e fazia o período cair sempre no mês corrente.
+			purchaseDate: toDateOnlyString(occurrencePurchaseDate),
+			dueDate: toDateOnlyString(occurrenceDueDate),
+			boletoPaymentDate: toDateOnlyString(occurrenceBoletoPaymentDate),
 		});
 	};
 
@@ -856,9 +861,7 @@ export const buildTransactionRecords = ({
 			shares.forEach((share) => {
 				const settled = resolveSettledValue(index);
 				const recurrenceBoletoPaymentDate =
-					data.paymentMethod === "Boleto" && settled
-						? boletoPaymentDate
-						: null;
+					data.paymentMethod === "Boleto" && settled ? boletoPaymentDate : null;
 				records.push({
 					...basePayload,
 					amount: centsToDecimalString(share.amountCents * amountSign),
