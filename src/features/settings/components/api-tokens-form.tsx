@@ -6,6 +6,7 @@ import {
 	RiCheckLine,
 	RiDeleteBinLine,
 	RiFileCopyLine,
+	RiRobot2Line,
 	RiSmartphoneLine,
 } from "@remixicon/react";
 import { formatDistanceToNow } from "date-fns";
@@ -51,16 +52,74 @@ interface ApiToken {
 	revokedAt: Date | null;
 }
 
+type TokenVariant = "device" | "mcp";
+
 interface ApiTokensFormProps {
 	tokens: ApiToken[];
+	/** `mcp` cria tokens de acesso completo para o Claude (servidor MCP). */
+	variant?: TokenVariant;
+	/** URL do endpoint MCP, exibida junto do token recém-criado. */
+	mcpEndpoint?: string;
 }
 
-export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
+const VARIANT_COPY: Record<
+	TokenVariant,
+	{
+		title: string;
+		description: string;
+		dialogDescription: string;
+		nameLabel: string;
+		namePlaceholder: string;
+		createdDescription: string;
+		usageHint: string;
+		empty: string;
+		revokeDescription: string;
+	}
+> = {
+	device: {
+		title: "Dispositivos conectados",
+		description:
+			"Gerencie os dispositivos que podem enviar notificações para o OpenMonetis.",
+		dialogDescription:
+			"Crie um token para conectar o OpenMonetis Companion no seu dispositivo Android.",
+		nameLabel: "Nome do dispositivo",
+		namePlaceholder: "Ex: Meu Celular, Galaxy S24...",
+		createdDescription:
+			"Copie o token abaixo e cole no app OpenMonetis Companion.",
+		usageHint: "Use-o para configurar o app Android",
+		empty: "Nenhum dispositivo conectado. Crie um token para começar.",
+		revokeDescription:
+			"O dispositivo associado a este token será desconectado e não poderá mais enviar notificações. Esta ação não pode ser desfeita.",
+	},
+	mcp: {
+		title: "Conexões com o Claude",
+		description:
+			"Tokens com acesso completo de leitura e escrita aos seus dados financeiros.",
+		dialogDescription:
+			"Crie um token para conectar o Claude (Desktop, Code ou claude.ai) ao OpenMonetis via MCP.",
+		nameLabel: "Nome da conexão",
+		namePlaceholder: "Ex: Claude Desktop, claude.ai...",
+		createdDescription:
+			"Copie o token e a URL abaixo para configurar o conector no Claude.",
+		usageHint: "Quem tiver o token pode ler e alterar seus dados",
+		empty: "Nenhuma conexão com o Claude. Crie um token para começar.",
+		revokeDescription:
+			"O Claude perderá o acesso ao OpenMonetis por esta conexão. Esta ação não pode ser desfeita.",
+	},
+};
+
+export function ApiTokensForm({
+	tokens,
+	variant = "device",
+	mcpEndpoint,
+}: ApiTokensFormProps) {
+	const copy = VARIANT_COPY[variant];
+	const TokenIcon = variant === "mcp" ? RiRobot2Line : RiSmartphoneLine;
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const [tokenName, setTokenName] = useState("");
 	const [isCreating, setIsCreating] = useState(false);
 	const [newToken, setNewToken] = useState<string | null>(null);
-	const [copied, setCopied] = useState(false);
+	const [copied, setCopied] = useState<string | null>(null);
 	const [revokeId, setRevokeId] = useState<string | null>(null);
 	const [isRevoking, setIsRevoking] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -74,15 +133,16 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 		setError(null);
 
 		try {
-			const result = await createApiTokenClient({ name: tokenName.trim() });
+			const result = await createApiTokenClient({
+				name: tokenName.trim(),
+				kind: variant,
+			});
 
 			if (result.success && result.data?.token) {
 				setNewToken(result.data.token);
 				setTokenName("");
 			} else {
-				setError(
-					!result.success ? result.error : "Erro ao criar token",
-				);
+				setError(!result.success ? result.error : "Erro ao criar token");
 			}
 		} catch {
 			setError("Erro ao criar token");
@@ -91,25 +151,44 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 		}
 	};
 
-	const handleCopy = async () => {
-		if (!newToken) return;
-
+	const handleCopy = async (value: string) => {
 		try {
-			await navigator.clipboard.writeText(newToken);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
+			await navigator.clipboard.writeText(value);
 		} catch {
 			// Fallback for browsers that don't support clipboard API
 			const textArea = document.createElement("textarea");
-			textArea.value = newToken;
+			textArea.value = value;
 			document.body.appendChild(textArea);
 			textArea.select();
 			document.execCommand("copy");
 			document.body.removeChild(textArea);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
 		}
+		setCopied(value);
+		setTimeout(() => setCopied(null), 2000);
 	};
+
+	const copyField = (label: string, value: string) => (
+		<div className="space-y-2">
+			<Label>{label}</Label>
+			<div className="relative">
+				<Input value={value} readOnly className="pr-10 font-mono text-sm" />
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					className="absolute right-0 top-0 h-full px-3"
+					onClick={() => handleCopy(value)}
+					aria-label={`Copiar ${label.toLowerCase()}`}
+				>
+					{copied === value ? (
+						<RiCheckLine className="h-4 w-4 text-success" />
+					) : (
+						<RiFileCopyLine className="h-4 w-4" />
+					)}
+				</Button>
+			</div>
+		</div>
+	);
 
 	const handleRevoke = async () => {
 		if (!revokeId) return;
@@ -141,11 +220,8 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 		<div className="space-y-4">
 			<div className="flex items-center justify-between">
 				<div>
-					<h3 className="font-semibold">Dispositivos conectados</h3>
-					<p className="text-sm text-muted-foreground">
-						Gerencie os dispositivos que podem enviar notificações para o
-						OpenMonetis.
-					</p>
+					<h3 className="font-semibold">{copy.title}</h3>
+					<p className="text-sm text-muted-foreground">{copy.description}</p>
 				</div>
 				<Dialog
 					open={isCreateOpen}
@@ -166,16 +242,17 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 								<DialogHeader>
 									<DialogTitle>Criar Token de API</DialogTitle>
 									<DialogDescription>
-										Crie um token para conectar o OpenMonetis Companion no seu
-										dispositivo Android.
+										{copy.dialogDescription}
 									</DialogDescription>
 								</DialogHeader>
 								<div className="space-y-4 py-4">
 									<div className="space-y-2">
-										<Label htmlFor="tokenName">Nome do dispositivo</Label>
+										<Label htmlFor={`tokenName-${variant}`}>
+											{copy.nameLabel}
+										</Label>
 										<Input
-											id="tokenName"
-											placeholder="Ex: Meu Celular, Galaxy S24..."
+											id={`tokenName-${variant}`}
+											placeholder={copy.namePlaceholder}
 											value={tokenName}
 											onChange={(e) => setTokenName(e.target.value)}
 											onKeyDown={(e) => {
@@ -207,41 +284,27 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 								<DialogHeader>
 									<DialogTitle>Token Criado</DialogTitle>
 									<DialogDescription>
-										Copie o token abaixo e cole no app OpenMonetis Companion.
-										Este token
+										{copy.createdDescription} Este token
 										<strong> não será exibido novamente</strong>.
 									</DialogDescription>
 								</DialogHeader>
 								<div className="space-y-4 py-4">
-									<div className="space-y-2">
-										<Label>Seu token de API</Label>
-										<div className="relative">
-											<Input
-												value={newToken}
-												readOnly
-												className="pr-10 font-mono text-sm"
-											/>
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon"
-												className="absolute right-0 top-0 h-full px-3"
-												onClick={handleCopy}
-											>
-												{copied ? (
-													<RiCheckLine className="h-4 w-4 text-success" />
-												) : (
-													<RiFileCopyLine className="h-4 w-4" />
-												)}
-											</Button>
-										</div>
-									</div>
+									{copyField("Seu token de API", newToken)}
+									{variant === "mcp" && mcpEndpoint ? (
+										<>
+											{copyField("URL do servidor MCP", mcpEndpoint)}
+											{copyField(
+												"URL com token (conector do claude.ai)",
+												`${mcpEndpoint}/${newToken}`,
+											)}
+										</>
+									) : null}
 									<div className="rounded-md bg-warning/10 p-3 text-sm text-warning">
 										<p className="font-medium">Importante:</p>
 										<ul className="list-disc list-inside mt-1 space-y-1">
 											<li>Guarde este token em local seguro</li>
 											<li>Ele não será exibido novamente</li>
-											<li>Use-o para configurar o app Android</li>
+											<li>{copy.usageHint}</li>
 										</ul>
 									</div>
 								</div>
@@ -256,10 +319,8 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 
 			{activeTokens.length === 0 ? (
 				<div className="flex items-center gap-3 py-4 text-muted-foreground">
-					<RiSmartphoneLine className="h-5 w-5" />
-					<p className="text-sm">
-						Nenhum dispositivo conectado. Crie um token para começar.
-					</p>
+					<TokenIcon className="h-5 w-5" />
+					<p className="text-sm">{copy.empty}</p>
 				</div>
 			) : (
 				<div className="divide-y py-2">
@@ -270,7 +331,7 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 						>
 							<div className="flex items-center gap-3">
 								<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-									<RiSmartphoneLine className="h-4 w-4" />
+									<TokenIcon className="h-4 w-4" />
 								</div>
 								<div>
 									<div className="flex items-center gap-2">
@@ -323,8 +384,7 @@ export function ApiTokensForm({ tokens }: ApiTokensFormProps) {
 					<AlertDialogHeader>
 						<AlertDialogTitle>Revogar token?</AlertDialogTitle>
 						<AlertDialogDescription>
-							O dispositivo associado a este token será desconectado e não
-							poderá mais enviar notificações. Esta ação não pode ser desfeita.
+							{copy.revokeDescription}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

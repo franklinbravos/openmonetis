@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { getApiIdentitySession } from "@/shared/lib/auth/api-identity";
 import { ensureUserBootstrap } from "@/shared/lib/auth/bootstrap";
 import { createClient } from "@/shared/lib/supabase/server";
 
@@ -13,7 +14,17 @@ export type AppUser = {
 	emailVerified: boolean;
 };
 
-const getSessionCached = cache(async () => {
+/**
+ * Sessão da requisição: identidade de token de API (MCP) quando presente,
+ * senão a sessão Supabase dos cookies.
+ */
+async function getSessionCached() {
+	const apiSession = getApiIdentitySession();
+	if (apiSession) return apiSession;
+	return getSupabaseSessionCached();
+}
+
+const getSupabaseSessionCached = cache(async () => {
 	const supabase = await createClient();
 	const { data, error } = await supabase.auth.getUser();
 	if (error || !data.user) {

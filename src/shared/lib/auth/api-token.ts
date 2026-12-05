@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
 
+/** Prefixo dos tokens MCP (acesso completo via Claude). Tokens do Companion usam só `opm_`. */
+export const MCP_TOKEN_PREFIX = "opm_mcp_";
+
 /**
  * Hash a token using SHA-256
  */

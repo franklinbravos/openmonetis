@@ -1,0 +1,38 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerPrompts } from "@/features/mcp/lib/prompts";
+import { registerAccountCardTools } from "@/features/mcp/tools/account-card-tools";
+import { registerContextTools } from "@/features/mcp/tools/context-tools";
+import { registerDocumentTools } from "@/features/mcp/tools/document-tools";
+import { registerOpenFinanceTools } from "@/features/mcp/tools/open-finance-tools";
+import { registerPlanningTools } from "@/features/mcp/tools/planning-tools";
+import { registerReconciliationTools } from "@/features/mcp/tools/reconciliation-tools";
+import { registerTransactionTools } from "@/features/mcp/tools/transaction-tools";
+
+const SERVER_INSTRUCTIONS = `OpenMonetis — finanças pessoais/familiares (BRL).
+- Comece com get_profile (data de hoje e período atual) e get_reference_data (IDs de contas, cartões, categorias e pessoas).
+- Períodos usam YYYY-MM; datas YYYY-MM-DD; valores em reais, sempre positivos (o tipo define despesa/receita). Fatura de cartão = mês do vencimento.
+- Cartão de crédito exige cardId; demais formas de pagamento exigem accountId. Toda despesa/receita precisa de categoryId.
+- Resumos: get_period_summary; itens: list_transactions; vários ajustes de uma vez: update_transactions.
+- Ferramentas com "delete" são irreversíveis: confirme com o usuário antes de chamar. Antes de gravar em lote, mostre o plano e peça aprovação.
+- Faturas e extratos: arquivo anexado na conversa não chega às ferramentas — gere create_invoice_upload_link, entregue o link ao usuário e, depois do envio, pegue o importBatchId em list_invoice_files. Com os bytes do arquivo, use attach_invoice_file.
+- Conferência: reconcile_invoice_file (lê o arquivo no servidor, inclusive PDF com senha via set_card_pdf_password) → mostre divergências → import_invoice_file_lines para o que falta → update_transactions para corrigir → reconcile de novo até fechar. Os prompts conferir_fatura e conferir_extrato têm o roteiro completo.
+- Em extrato: Pix para contas próprias e aplicações/resgates são transferências (transfer_between_accounts); pagamentos de fatura vão por set_invoice_payment_status/register_invoice_payments.
+- Open Finance: list_bank_connections e sync_bank_connection trazem transações do banco como pré-lançamentos (list_inbox/process_inbox_item).`;
+
+export function createOpenMonetisMcpServer(version: string) {
+	const server = new McpServer(
+		{ name: "openmonetis", title: "OpenMonetis", version },
+		{ instructions: SERVER_INSTRUCTIONS },
+	);
+
+	registerContextTools(server);
+	registerPlanningTools(server);
+	registerTransactionTools(server);
+	registerAccountCardTools(server);
+	registerDocumentTools(server);
+	registerOpenFinanceTools(server);
+	registerReconciliationTools(server);
+	registerPrompts(server);
+
+	return server;
+}

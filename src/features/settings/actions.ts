@@ -637,14 +637,16 @@ export async function updatePreferencesAction(
 
 const createApiTokenSchema = z.object({
 	name: z.string().min(1, "Nome do dispositivo é obrigatório").max(100),
+	/** `mcp` gera token com acesso completo via servidor MCP (Claude). */
+	kind: z.enum(["device", "mcp"]).optional().default("device"),
 });
 
 const revokeApiTokenSchema = z.object({
 	tokenId: z.string().uuid("ID do token inválido"),
 });
 
-function generateSecureToken(): string {
-	const prefix = "opm";
+function generateSecureToken(kind: "device" | "mcp"): string {
+	const prefix = kind === "mcp" ? "opm_mcp" : "opm";
 	const randomPart = randomBytes(32).toString("base64url");
 	return `${prefix}_${randomPart}`;
 }
@@ -654,7 +656,7 @@ function hashToken(token: string): string {
 }
 
 export async function createApiTokenAction(
-	data: z.infer<typeof createApiTokenSchema>,
+	data: z.input<typeof createApiTokenSchema>,
 ): Promise<ActionResponse<{ token: string; tokenId: string }>> {
 	try {
 		const user = await getUser();
@@ -662,9 +664,9 @@ export async function createApiTokenAction(
 		const validated = createApiTokenSchema.parse(data);
 
 		// Generate token
-		const token = generateSecureToken();
+		const token = generateSecureToken(validated.kind);
 		const tokenHash = hashToken(token);
-		const tokenPrefix = token.substring(0, 10);
+		const tokenPrefix = token.substring(0, validated.kind === "mcp" ? 14 : 10);
 
 		// Save to database
 		const [newToken] = await db

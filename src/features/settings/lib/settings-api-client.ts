@@ -72,6 +72,7 @@ export async function updateAiProviderSettingsClient(
 
 export async function createApiTokenClient(input: {
 	name: string;
+	kind?: "device" | "mcp";
 }): Promise<ActionResult<{ token: string; tokenId: string }>> {
 	return fetchActionResult(
 		"/api/auth/device/tokens",
