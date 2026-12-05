@@ -1,5 +1,6 @@
-import type { CreateReconciliationSessionInput } from "@/features/reconciliation/actions/create-session";
 import type { ReconciliationLine } from "@/db/schema";
+import type { CreateReconciliationSessionInput } from "@/features/reconciliation/actions/create-session";
+import type { MarkPeriodReconciledInput } from "@/features/reconciliation/actions/mark-period";
 import {
 	fetchActionResult,
 	fetchJsonData,
@@ -34,5 +35,19 @@ export async function fetchReconciliationSessionClient(
 		`/api/reconciliation/sessions/${sessionId}`,
 		undefined,
 		"Não foi possível carregar a sessão de conciliação.",
+	);
+}
+
+export async function markPeriodReconciledClient(
+	input: MarkPeriodReconciledInput,
+): Promise<ActionResult> {
+	return fetchActionResult(
+		"/api/reconciliation/marks",
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(input),
+		},
+		"Não foi possível atualizar a conciliação.",
 	);
 }

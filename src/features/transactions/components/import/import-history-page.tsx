@@ -1,4 +1,4 @@
-import { RiUploadCloud2Line } from "@remixicon/react";
+import { RiFileList3Line, RiUploadCloud2Line } from "@remixicon/react";
 import Link from "next/link";
 import { ImportFileHistory } from "@/features/transactions/components/import/import-file-history";
 import { ImportHistoryFilters } from "@/features/transactions/components/import/import-history-filters";
@@ -68,6 +68,12 @@ export function ImportHistoryPage({
 						>
 							<RiUploadCloud2Line className="size-4" aria-hidden />
 							Nova importação
+						</Link>
+					</Button>
+					<Button variant="outline" asChild>
+						<Link href="/reconciliation?aba=acompanhamento">
+							<RiFileList3Line className="size-4" aria-hidden />
+							Acompanhamento da conciliação
 						</Link>
 					</Button>
 					<Button variant="outline" asChild>

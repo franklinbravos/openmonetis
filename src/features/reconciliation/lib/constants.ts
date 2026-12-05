@@ -36,3 +36,6 @@ export type ReconciliationMode =
 
 export type ReconciliationTargetType =
 	(typeof RECONCILIATION_TARGET_TYPES)[keyof typeof RECONCILIATION_TARGET_TYPES];
+
+/** Origem das sessões criadas pela marcação manual na grade de acompanhamento. */
+export const MANUAL_RECONCILIATION_SOURCE = "manual";
