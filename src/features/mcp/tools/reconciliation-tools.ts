@@ -23,6 +23,7 @@ import {
 import {
 	getMcpFinancialContext,
 	idField,
+	periodField,
 	runAction,
 	runRead,
 	toDateOnly,
@@ -65,6 +66,26 @@ function documentRange(doc: StoredDocument) {
 	if (doc.statement.period) return doc.statement.period;
 	const dates = doc.lines.map((l) => l.date).sort();
 	return dates.length ? { from: dates[0], to: dates[dates.length - 1] } : null;
+}
+
+/** Recorta um extrato de vários meses para um mês só (linhas e intervalo). */
+function restrictToMonth(doc: StoredDocument, period: string): StoredDocument {
+	const [year, month] = period.split("-").map(Number);
+	const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+	const monthStart = `${period}-01`;
+	const monthEnd = `${period}-${String(lastDay).padStart(2, "0")}`;
+	const range = documentRange(doc);
+	const from = range && range.from > monthStart ? range.from : monthStart;
+	const to = range && range.to < monthEnd ? range.to : monthEnd;
+	return {
+		...doc,
+		statement: {
+			...doc.statement,
+			period: { from, to },
+			accountBalances: null,
+		},
+		lines: doc.lines.filter((line) => line.date.startsWith(period)),
+	};
 }
 
 async function loadAppRows(doc: StoredDocument): Promise<AppRow[]> {
@@ -196,12 +217,21 @@ export function registerReconciliationTools(server: McpServer) {
 			inputSchema: {
 				importBatchId: z.string().uuid(),
 				password: passwordField,
+				period: periodField
+					.optional()
+					.describe(
+						"Só extrato de conta: confere apenas este mês (YYYY-MM) de um extrato que cobre vários meses.",
+					),
 			},
 			annotations: { readOnlyHint: true },
 		},
-		({ importBatchId, password }) =>
+		({ importBatchId, password, period }) =>
 			runRead(async () => {
-				const doc = await readStoredDocument(importBatchId, password);
+				const fullDoc = await readStoredDocument(importBatchId, password);
+				const doc =
+					period && fullDoc.accountId
+						? restrictToMonth(fullDoc, period)
+						: fullDoc;
 				const rows = await loadAppRows(doc);
 				const mode = doc.cardId ? "card" : "account";
 				const result = reconcile(doc.lines, rows, mode);
