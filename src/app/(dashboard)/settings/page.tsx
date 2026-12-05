@@ -4,8 +4,6 @@ import {
 	RiRobot2Line,
 } from "@remixicon/react";
 import { connection } from "next/server";
-import { PluggySettings } from "@/features/pluggy/components/pluggy-settings";
-import { fetchPluggyOverview } from "@/features/pluggy/queries";
 import { AiProvidersTab } from "@/features/settings/components/ai-providers-tab";
 import { CompanionTab } from "@/features/settings/components/companion-tab";
 import { DeleteAccountForm } from "@/features/settings/components/delete-account-form";
@@ -44,18 +42,11 @@ export default async function Page({ searchParams }: PageProps) {
 	const resolvedSearchParams = searchParams ? await searchParams : undefined;
 	const abaParam = getSingleParam(resolvedSearchParams, "aba");
 	const defaultTab =
-		abaParam === "ia" || abaParam === "claude" || abaParam === "open-finance"
-			? abaParam
-			: "preferencias";
+		abaParam === "ia" || abaParam === "claude" ? abaParam : "preferencias";
 	const user = await getUser();
 
-	const [
-		{ userPreferences, userApiTokens, aiProviderSettings },
-		pluggyOverview,
-	] = await Promise.all([
-		fetchSettingsPageData(user.id),
-		fetchPluggyOverview(user.id),
-	]);
+	const { userPreferences, userApiTokens, aiProviderSettings } =
+		await fetchSettingsPageData(user.id);
 	const mcpTokens = userApiTokens.filter((token) =>
 		token.tokenPrefix.startsWith(MCP_TOKEN_PREFIX),
 	);
@@ -75,7 +66,6 @@ export default async function Page({ searchParams }: PageProps) {
 								<TabsTrigger value="ia">Inteligência artificial</TabsTrigger>
 								<TabsTrigger value="companion">Companion</TabsTrigger>
 								<TabsTrigger value="claude">Claude (MCP)</TabsTrigger>
-								<TabsTrigger value="open-finance">Open Finance</TabsTrigger>
 								<TabsTrigger value="deletar" className="text-destructive">
 									Ações perigosas
 								</TabsTrigger>
@@ -190,24 +180,6 @@ export default async function Page({ searchParams }: PageProps) {
 									tokens={mcpTokens}
 									mcpEndpoint={getAppUrl("/api/mcp")}
 								/>
-							</div>
-						</Card>
-					</TabsContent>
-
-					<TabsContent value="open-finance" className="mt-4">
-						<Card className="p-6">
-							<div className="space-y-4">
-								<div>
-									<h2 className="text-xl font-semibold mb-1">
-										Open Finance (Pluggy)
-									</h2>
-									<p className="text-sm text-muted-foreground">
-										Conecte seus bancos pelo Pluggy para trazer contas, cartões
-										e transações direto da instituição, sem baixar extrato.
-									</p>
-								</div>
-								<Separator />
-								<PluggySettings overview={pluggyOverview} />
 							</div>
 						</Card>
 					</TabsContent>

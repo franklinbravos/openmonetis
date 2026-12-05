@@ -38,7 +38,6 @@
 - [Backup](#-backup)
 - [Storage S3 Compatível](#-storage-s3-compatível)
 - [Claude via MCP](#-claude-via-mcp)
-- [Open Finance (Pluggy)](#-open-finance-pluggy)
 - [Variáveis de Ambiente](#-variáveis-de-ambiente)
 - [Design System](#-design-system)
 - [Arquitetura](#-arquitetura)
@@ -88,8 +87,6 @@ A ideia é simples: ter um lugar onde consigo ver todas as minhas contas, cartõ
 📅 **Calendário financeiro** — Visualize todos os lançamentos em um calendário mensal.
 
 📲 **OpenMonetis Companion** — App Android que captura notificações bancárias (Nubank, Itaú, Bradesco, Inter, C6 e outros) e envia automaticamente como pré-lançamentos para revisão — sem digitar nada. [Repositório](https://github.com/felipegcoutinho/openmonetis-companion).
-
-🏦 **Open Finance (Pluggy)** — Conecte seus bancos pelo Pluggy e traga contas, cartões e transações direto da instituição como pré-lançamentos para revisão, sem baixar extrato. Veja [Open Finance](#-open-finance-pluggy).
 
 🧠 **Claude via MCP** — Servidor MCP embutido: conecte o Claude (claude.ai, Desktop ou Code) e consulte ou atualize suas finanças conversando — resumo do mês, lançamentos, faturas, orçamentos, contas, categorias, pessoas, anotações e pré-lançamentos. Veja [Claude via MCP](#-claude-via-mcp).
 
@@ -613,7 +610,6 @@ O OpenMonetis expõe um servidor [MCP](https://modelcontextprotocol.io) em `/api
 | Pessoas | `create_payer`, `update_payer`, `delete_payer` |
 | Anotações | `list_notes`, `create_note`, `update_note`, `archive_note`, `delete_note` |
 | Pré-lançamentos | `list_inbox`, `process_inbox_item`, `discard_inbox_item`, `delete_inbox_item` |
-| Open Finance | `list_bank_connections`, `sync_bank_connection`, `link_bank_account` |
 | Documentos e conciliação | `list_invoice_files`, `attach_invoice_file` (PDF/OFX em base64), `create_invoice_upload_link` (link assinado de 30 min para enviar o arquivo), `delete_invoice_file` (desfazer importação), `get_reconciliation_tracking`, `set_reconciliation_status` |
 | Conferência de arquivo | `read_invoice_file`, `reconcile_invoice_file`, `import_invoice_file_lines`, `suggest_categories`, `link_transactions_to_invoice_file`, `set_card_pdf_password`, `update_transactions` |
 
@@ -637,31 +633,6 @@ Edições aceitam **só os campos que mudam** (o resto é mantido). Ferramentas 
 - Token com hash SHA-256 no banco, validade de 1 ano, revogável em Ajustes; rate limit de 120 req/min por token.
 - Lançamentos divididos entre pessoas são editados só pelo app.
 - Código em `src/features/mcp/` (ferramentas em `tools/`), rotas em `src/app/api/mcp/`.
-
----
-
-## 🏦 Open Finance (Pluggy)
-
-Integração com o [Pluggy](https://pluggy.ai) para ler contas, cartões e transações direto dos bancos (Open Finance). As transações chegam em **Pré-lançamentos** para revisão — nada entra nos saldos sem você (ou o Claude, via MCP) confirmar.
-
-### Configurar
-
-1. Crie uma aplicação em [dashboard.pluggy.ai](https://dashboard.pluggy.ai) e copie o **Client ID** e o **Client Secret**.
-2. Em **Ajustes › Open Finance**, cole as credenciais e clique em **Validar e salvar**. O app testa as credenciais no Pluggy antes de salvar; o segredo fica criptografado no banco (AES-GCM com `APP_SECRET`) e nunca volta ao navegador. Não há variável de ambiente para isso.
-3. Escolha **Importar a partir de** (padrão: início do mês anterior) e clique em **Conectar banco**. O widget do Pluggy abre para você entrar no banco. Use **Bancos de teste** para experimentar com o sandbox.
-4. Para cada conta/cartão encontrado, vincule a uma conta ou cartão do app. O vínculo pré-preenche a revisão do pré-lançamento (conta/cartão, forma de pagamento e tipo).
-
-### Sincronização
-
-- **Automática:** com o app publicado em HTTPS, o connect token já registra um webhook (`/api/pluggy/webhook/<token assinado>`); quando o banco atualiza, o app busca as transações novas. Em `localhost` o Pluggy não alcança o app — use o botão **Sincronizar**.
-- **Manual:** botão **Sincronizar** por banco, ou `sync_bank_connection` pelo MCP.
-- Cada sincronização reabre 7 dias antes da última para pegar o que o banco postou com atraso; a deduplicação pelo id do Pluggy (`pre_lancamentos.external_id`, índice único) impede repetir. Transações **pendentes** são ignoradas até serem confirmadas pelo banco.
-- **Reconectar:** quando o banco pede novo login, a conexão aparece como "Login expirou" com o botão **Reconectar**.
-- Remover a conexão desconecta o item no Pluggy; pré-lançamentos e lançamentos já criados são mantidos.
-
-### API
-
-`POST /api/pluggy/connect-token` (sessão obrigatória) devolve `{ accessToken }` para o widget. O `clientUserId` é sempre o dono dos dados da sessão; corpo opcional `{ "itemId": "..." }` para reconectar. Código em `src/features/pluggy/`.
 
 ---
 

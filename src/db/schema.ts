@@ -177,12 +177,6 @@ export const userPreferences = pgTable("preferencias_usuario", {
 	aiProviderSettings: jsonb("ai_provider_settings").$type<
 		import("@/shared/lib/ai/types").StoredAiProviderSettings | null
 	>(),
-	/** Credenciais do Pluggy (Client Secret cifrado com APP_SECRET). */
-	pluggySettings: jsonb("pluggy_settings").$type<{
-		clientId: string;
-		encryptedClientSecret: string;
-		updatedAt: string;
-	} | null>(),
 	createdAt: timestamp("created_at", {
 		mode: "date",
 		withTimezone: true,
@@ -590,17 +584,6 @@ export const inboxItems = pgTable(
 		// Status de processamento
 		status: text("status").notNull().default("pending"), // pending, processed, discarded
 
-		// Origem externa (ex.: Pluggy) e sugestões para a revisão
-		externalId: text("external_id"),
-		accountId: uuid("conta_id").references(() => financialAccounts.id, {
-			onDelete: "set null",
-		}),
-		cardId: uuid("cartao_id").references(() => cards.id, {
-			onDelete: "set null",
-		}),
-		transactionType: text("tipo_transacao"),
-		paymentMethod: text("forma_pagamento"),
-
 		// Referência ao lançamento criado (se processado)
 		transactionId: uuid("lancamento_id").references(() => transactions.id, {
 			onDelete: "set null",
@@ -635,76 +618,6 @@ export const inboxItems = pgTable(
 		),
 		transactionIdIdx: index("pre_lancamentos_lancamento_id_idx").on(
 			table.transactionId,
-		),
-	}),
-);
-
-export const pluggyConnections = pgTable(
-	"pluggy_conexoes",
-	{
-		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		itemId: text("item_id").notNull(),
-		bankName: text("banco_nome").notNull(),
-		bankLogo: text("banco_logo"),
-		status: text("status").notNull(),
-		lastError: text("ultimo_erro"),
-		syncedAt: timestamp("sincronizado_em", {
-			mode: "date",
-			withTimezone: true,
-		}),
-		syncFrom: date("sincronizar_desde", { mode: "date" }),
-		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-			.notNull()
-			.defaultNow(),
-		updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-			.notNull()
-			.defaultNow(),
-	},
-	(table) => ({
-		itemIdKey: uniqueIndex("pluggy_conexoes_item_id_key").on(table.itemId),
-		userIdIdx: index("pluggy_conexoes_user_id_idx").on(table.userId),
-	}),
-);
-
-export const pluggyAccounts = pgTable(
-	"pluggy_contas",
-	{
-		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		connectionId: uuid("conexao_id")
-			.notNull()
-			.references(() => pluggyConnections.id, { onDelete: "cascade" }),
-		pluggyAccountId: text("pluggy_account_id").notNull(),
-		name: text("nome").notNull(),
-		type: text("tipo").notNull(),
-		subtype: text("subtipo"),
-		number: text("numero"),
-		balance: numeric("saldo", { precision: 12, scale: 2 }),
-		accountId: uuid("conta_id").references(() => financialAccounts.id, {
-			onDelete: "set null",
-		}),
-		cardId: uuid("cartao_id").references(() => cards.id, {
-			onDelete: "set null",
-		}),
-		syncEnabled: boolean("sincronizar").notNull().default(true),
-		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-			.notNull()
-			.defaultNow(),
-		updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-			.notNull()
-			.defaultNow(),
-	},
-	(table) => ({
-		pluggyAccountIdKey: uniqueIndex("pluggy_contas_pluggy_account_id_key").on(
-			table.pluggyAccountId,
-		),
-		connectionIdIdx: index("pluggy_contas_conexao_id_idx").on(
-			table.connectionId,
 		),
 	}),
 );

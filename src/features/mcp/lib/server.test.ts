@@ -52,7 +52,6 @@ describe("servidor MCP", () => {
 			"suggest_categories",
 			"link_transactions_to_invoice_file",
 			"set_card_pdf_password",
-			"list_bank_connections",
 			"create_invoice_upload_link",
 		]) {
 			expect(names).toContain(expected);

@@ -259,8 +259,6 @@ const TABLE_BY_JS_NAME: Record<string, Table> = {
 	reconciliationLines: schema.reconciliationLines,
 	reconciliationAliases: schema.reconciliationAliases,
 	establishmentLogos: schema.establishmentLogos,
-	pluggyConnections: schema.pluggyConnections,
-	pluggyAccounts: schema.pluggyAccounts,
 };
 
 const TABLE_BY_DB_NAME: Record<string, Table> = Object.fromEntries(
