@@ -436,23 +436,30 @@ function tryParseOrGroup(chunks: unknown[]): Filter[] | null {
 	if (!chunkText(chunks[chunks.length - 1]).includes(")")) return null;
 
 	const innerChunks = getSqlChunks(chunks[1] as SQL);
-	const orIndex = innerChunks.findIndex(
-		(part) => chunkText(part).trim().toLowerCase() === "or",
-	);
-	if (orIndex === -1) return null;
+	const isOrSeparator = (part: unknown) =>
+		chunkText(part).trim().toLowerCase() === "or";
+	if (!innerChunks.some(isOrSeparator)) return null;
 
-	const leftFilters = wrapAndGroup(
-		parseWhereChunk({
-			queryChunks: innerChunks.slice(0, orIndex),
-		} as SQL),
-	);
-	const rightFilters = wrapAndGroup(
-		parseWhereChunk({
-			queryChunks: innerChunks.slice(orIndex + 1),
-		} as SQL),
+	/*
+	 * `or(a, b, c)` gera `(a or b or c)`: um separador por ramo. Dividir só no
+	 * primeiro `or` fazia o resto (`b`, `c`) virar uma lista — que o parser lê
+	 * como E —, transformando `a OU b OU c` em `a OU (b E c)`. `or` aninhados
+	 * são SQL próprios, então os separadores aqui são todos do mesmo nível.
+	 */
+	const branches: unknown[][] = [[]];
+	for (const part of innerChunks) {
+		if (isOrSeparator(part)) {
+			branches.push([]);
+		} else {
+			branches[branches.length - 1].push(part);
+		}
+	}
+
+	const filters = branches.flatMap((branch) =>
+		wrapAndGroup(parseWhereChunk({ queryChunks: branch } as SQL)),
 	);
 
-	return [{ type: "or", filters: [...leftFilters, ...rightFilters] }];
+	return [{ type: "or", filters }];
 }
 
 /** Chunk de parâmetro (valor ligado), não texto SQL. */
@@ -1403,10 +1410,7 @@ function normalizeOrderExprs(orderBy: unknown, table: Table): unknown[] {
 	return Array.isArray(resolved) ? resolved : [resolved];
 }
 
-function flattenOrBranchExprs(
-	filter: Filter,
-	mainTable?: string,
-): string[] {
+function flattenOrBranchExprs(filter: Filter, mainTable?: string): string[] {
 	if (filter.type === "or") {
 		return filter.filters.flatMap((entry) =>
 			flattenOrBranchExprs(entry, mainTable),

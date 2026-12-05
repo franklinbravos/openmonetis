@@ -168,6 +168,77 @@ describe("parseWhere: condições traduzíveis", () => {
 			},
 		]);
 	});
+
+	it("or com três ou mais ramos mantém cada ramo como alternativa", () => {
+		// Antes, `a OU b OU c` virava `a OU (b E c)` — e o filtro de saldo
+		// inicial escondia todo lançamento com anotação.
+		const filters = parseWhere(
+			or(
+				isNull(transactions.note),
+				ne(transactions.note, "Saldo inicial"),
+				eq(transactions.cardId, "c"),
+			),
+		);
+
+		expect(filters).toEqual([
+			{
+				type: "or",
+				filters: [
+					{
+						type: "is",
+						table: "lancamentos",
+						column: "anotacao",
+						value: null,
+						negated: false,
+					},
+					{
+						type: "neq",
+						table: "lancamentos",
+						column: "anotacao",
+						value: "Saldo inicial",
+					},
+					{ type: "eq", table: "lancamentos", column: "cartao_id", value: "c" },
+				],
+			},
+		]);
+	});
+
+	it("ramo de or com várias condições continua sendo um E", () => {
+		const filters = parseWhere(
+			or(
+				and(eq(transactions.userId, "u"), eq(transactions.cardId, "c")),
+				eq(transactions.id, "x"),
+				eq(transactions.id, "y"),
+			),
+		);
+
+		expect(filters).toEqual([
+			{
+				type: "or",
+				filters: [
+					{
+						type: "and",
+						filters: [
+							{
+								type: "eq",
+								table: "lancamentos",
+								column: "user_id",
+								value: "u",
+							},
+							{
+								type: "eq",
+								table: "lancamentos",
+								column: "cartao_id",
+								value: "c",
+							},
+						],
+					},
+					{ type: "eq", table: "lancamentos", column: "id", value: "x" },
+					{ type: "eq", table: "lancamentos", column: "id", value: "y" },
+				],
+			},
+		]);
+	});
 });
 
 describe("parseWhere: recusa o que não tem tradução", () => {
@@ -335,8 +406,8 @@ describe("runWithTransientRetry", () => {
 			return Promise.resolve({ error: {}, status: 502 });
 		});
 
-		// A primeira mais duas tentativas.
-		expect(chamadas).toBe(3);
+		// A primeira mais MAX_TRANSIENT_RETRIES tentativas.
+		expect(chamadas).toBe(4);
 		expect(result.error).toEqual({});
 	});
 });
