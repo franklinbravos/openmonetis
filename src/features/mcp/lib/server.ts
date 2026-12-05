@@ -19,9 +19,40 @@ const SERVER_INSTRUCTIONS = `OpenMonetis — finanças pessoais/familiares (BRL)
 - Em extrato: Pix para contas próprias e aplicações/resgates são transferências (transfer_between_accounts); pagamentos de fatura vão por set_invoice_payment_status/register_invoice_payments.
 - Empréstimos de pessoas: list_loans → create_loan vinculando os lançamentos em "Empréstimo" → register_loan_payment para cada pagamento de volta (vincule o lançamento do extrato quando existir).`;
 
-export function createOpenMonetisMcpServer(version: string) {
+/**
+ * Logo exibido pelo cliente MCP (ex.: lista de conectores do Claude). Precisa
+ * de URL absoluta e pública — os ícones da marca ficam fora do login.
+ */
+function buildServerIcons(appOrigin?: string) {
+	if (!appOrigin) return undefined;
+	return [
+		{
+			src: `${appOrigin}/images/web-app-manifest-512x512.png`,
+			mimeType: "image/png",
+			sizes: ["512x512"],
+		},
+		{
+			src: `${appOrigin}/images/web-app-manifest-192x192.png`,
+			mimeType: "image/png",
+			sizes: ["192x192"],
+		},
+		{ src: `${appOrigin}/icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+	];
+}
+
+export function createOpenMonetisMcpServer(
+	version: string,
+	appOrigin?: string,
+) {
 	const server = new McpServer(
-		{ name: "openmonetis", title: "OpenMonetis", version },
+		{
+			name: "openmonetis",
+			title: "OpenMonetis",
+			version,
+			description: "Finanças pessoais e da família no OpenMonetis.",
+			websiteUrl: appOrigin,
+			icons: buildServerIcons(appOrigin),
+		},
 		{ instructions: SERVER_INSTRUCTIONS },
 	);
 

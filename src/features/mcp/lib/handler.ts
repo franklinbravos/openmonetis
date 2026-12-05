@@ -3,6 +3,7 @@ import { authenticateMcpRequest } from "@/features/mcp/lib/auth";
 import { createOpenMonetisMcpServer } from "@/features/mcp/lib/server";
 import { version as APP_VERSION } from "@/package.json";
 import { runWithApiIdentity } from "@/shared/lib/auth/api-identity";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 
 function jsonRpcError(status: number, message: string) {
 	return Response.json(
@@ -32,8 +33,10 @@ export async function handleMcpRequest(
 	const auth = await authenticateMcpRequest(request, pathToken);
 	if (!auth.ok) return jsonRpcError(auth.status, auth.error);
 
+	const appOrigin = (await getPublicAppUrl()).replace(/\/$/, "") || undefined;
+
 	return runWithApiIdentity(auth.user, async () => {
-		const server = createOpenMonetisMcpServer(APP_VERSION);
+		const server = createOpenMonetisMcpServer(APP_VERSION, appOrigin);
 		const transport = new WebStandardStreamableHTTPServerTransport({
 			sessionIdGenerator: undefined,
 			enableJsonResponse: true,

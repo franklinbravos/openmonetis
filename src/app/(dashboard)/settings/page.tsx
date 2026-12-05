@@ -18,9 +18,9 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@/shared/components/ui/tabs";
-import { getAppUrl } from "@/shared/lib/app-url";
 import { MCP_TOKEN_PREFIX } from "@/shared/lib/auth/api-token";
 import { getUser } from "@/shared/lib/auth/server";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 
 type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -178,7 +178,7 @@ export default async function Page({ searchParams }: PageProps) {
 								<Separator />
 								<McpTab
 									tokens={mcpTokens}
-									mcpEndpoint={getAppUrl("/api/mcp")}
+									mcpEndpoint={await getPublicAppUrl("/api/mcp")}
 								/>
 							</div>
 						</Card>

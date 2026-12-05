@@ -15,7 +15,7 @@ import {
 } from "@/features/mcp/lib/tool-helpers";
 import { markPeriodReconciledAction } from "@/features/reconciliation/actions/mark-period";
 import { fetchReconciliationTracking } from "@/features/reconciliation/lib/tracking-queries";
-import { getAppUrl } from "@/shared/lib/app-url";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 import { getCurrentPeriod } from "@/shared/utils/period";
 
 const UPLOAD_LINK_TTL_MINUTES = 30;
@@ -125,7 +125,7 @@ export function registerDocumentTools(server: McpServer) {
 					success: true as const,
 					message: `Link válido por ${UPLOAD_LINK_TTL_MINUTES} minutos.`,
 					data: {
-						url: getAppUrl(`/api/mcp/upload/${token}`),
+						url: await getPublicAppUrl(`/api/mcp/upload/${token}`),
 						target: `${label} · ${input.period}`,
 					},
 				};
