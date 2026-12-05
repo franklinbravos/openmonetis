@@ -21,6 +21,7 @@ import { AuthCardShell } from "./auth-card-shell";
 import { AuthErrorAlert } from "./auth-error-alert";
 import { AuthHeader } from "./auth-header";
 import { GoogleAuthButton } from "./google-auth-button";
+import { LoginTransition } from "./login-transition";
 
 type DivProps = React.ComponentProps<"div">;
 
@@ -54,6 +55,25 @@ export function LoginForm({
 	const [error, setError] = useState("");
 	const [loadingEmail, setLoadingEmail] = useState(false);
 	const [loadingGoogle, setLoadingGoogle] = useState(false);
+	/**
+	 * Login confirmado, esperando o painel carregar. Em rede lenta a navegação
+	 * leva segundos e o skeleton do painel só aparece depois que o servidor
+	 * responde — sem este estado o botão voltava a "Entrar" nesse intervalo.
+	 */
+	const [redirecting, setRedirecting] = useState(false);
+	const busy = loadingEmail || loadingGoogle || redirecting;
+
+	// Começa a buscar o painel antes mesmo do login terminar.
+	useEffect(() => {
+		router.prefetch("/dashboard");
+	}, [router]);
+
+	function goToDashboard() {
+		setRedirecting(true);
+		toast.success("Login realizado com sucesso!");
+		router.refresh();
+		router.replace("/dashboard");
+	}
 
 	useEffect(() => {
 		preloadGoogleSignIn();
@@ -86,9 +106,7 @@ export function LoginForm({
 				onSuccess: () => {
 					localStorage.setItem("openmonetis-remember-me", String(rememberMe));
 					setLoadingEmail(false);
-					toast.success("Login realizado com sucesso!");
-					router.refresh();
-					router.replace("/dashboard");
+					goToDashboard();
 				},
 				onError: (ctx) => {
 					if (
@@ -126,9 +144,7 @@ export function LoginForm({
 			{
 				onSuccess: () => {
 					setLoadingGoogle(false);
-					toast.success("Login realizado com sucesso!");
-					router.refresh();
-					router.replace("/dashboard");
+					goToDashboard();
 				},
 				onError: (ctx) => {
 					setError(getAuthErrorMessage(ctx.error.message) ?? ctx.error.message);
@@ -140,11 +156,13 @@ export function LoginForm({
 
 	return (
 		<div className={cn("flex flex-col gap-5", className)} {...props}>
+			{redirecting ? <LoginTransition /> : null}
 			<AuthCardShell>
 				<form
 					className="flex w-full items-center px-6 py-7 md:px-10 md:py-9"
 					onSubmit={handleSubmit}
 					noValidate
+					aria-busy={busy}
 				>
 					<FieldGroup className="mx-auto w-full max-w-md gap-5">
 						<AuthHeader
@@ -164,6 +182,7 @@ export function LoginForm({
 								required
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
+								disabled={busy}
 								aria-invalid={!!error}
 							/>
 						</Field>
@@ -180,6 +199,7 @@ export function LoginForm({
 								autoComplete="current-password"
 								value={password}
 								onChange={(e) => setPassword(e.target.value)}
+								disabled={busy}
 								aria-invalid={!!error}
 							/>
 						</Field>
@@ -189,7 +209,7 @@ export function LoginForm({
 								id="remember-me"
 								checked={rememberMe}
 								onCheckedChange={(checked) => setRememberMe(checked === true)}
-								disabled={loadingEmail || loadingGoogle}
+								disabled={busy}
 								className="mt-0.5"
 							/>
 							<div className="grid gap-1">
@@ -203,13 +223,23 @@ export function LoginForm({
 						</div>
 
 						<Field>
-							<Button
-								type="submit"
-								disabled={loadingEmail || loadingGoogle}
-								className="w-full"
-							>
-								{loadingEmail ? (
-									<RiLoader4Line className="h-4 w-4 animate-spin" />
+							<Button type="submit" disabled={busy} className="w-full">
+								{redirecting ? (
+									<>
+										<RiLoader4Line
+											className="h-4 w-4 animate-spin"
+											aria-hidden
+										/>
+										Abrindo seu painel…
+									</>
+								) : loadingEmail ? (
+									<>
+										<RiLoader4Line
+											className="h-4 w-4 animate-spin"
+											aria-hidden
+										/>
+										Entrando…
+									</>
 								) : (
 									"Entrar"
 								)}
@@ -224,7 +254,7 @@ export function LoginForm({
 							<GoogleAuthButton
 								onClick={handleGoogle}
 								loading={loadingGoogle}
-								disabled={loadingEmail || loadingGoogle || !isGoogleAvailable}
+								disabled={busy || !isGoogleAvailable}
 								text="Google"
 							/>
 						</Field>
@@ -237,7 +267,6 @@ export function LoginForm({
 								</a>
 							</FieldDescription>
 						)}
-
 					</FieldGroup>
 				</form>
 			</AuthCardShell>
