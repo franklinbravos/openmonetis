@@ -66,9 +66,73 @@ button:disabled{opacity:.6;cursor:wait}.ok{color:var(--ok)}.err{color:var(--err)
 	});
 }
 
+/**
+ * Quem chama é um programa (curl no ambiente de código do Claude Chat), não o
+ * navegador: responde em JSON. O navegador sempre pede text/html.
+ */
+function wantsJson(request: Request): boolean {
+	const accept = request.headers.get("accept") ?? "";
+	return accept.includes("application/json") || !accept.includes("text/html");
+}
+
+function json(body: Record<string, unknown>, status = 200) {
+	return Response.json(body, {
+		status,
+		headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+	});
+}
+
+const DEFAULT_FILE_NAME = "fatura.pdf";
+
+/** Lê o arquivo do multipart (campo `file`) ou do corpo cru da requisição. */
+async function readUploadedFile(
+	request: Request,
+): Promise<{ name: string; type: string | null; bytes: Uint8Array }> {
+	const contentType = request.headers.get("content-type") ?? "";
+	if (contentType.includes("multipart/form-data")) {
+		const form = await request.formData();
+		const file = form.get("file");
+		if (!(file instanceof File) || file.size === 0) {
+			throw new ActionError("Selecione um arquivo.");
+		}
+		return {
+			name: file.name || DEFAULT_FILE_NAME,
+			type: file.type || null,
+			bytes: new Uint8Array(await file.arrayBuffer()),
+		};
+	}
+
+	const url = new URL(request.url);
+	const name =
+		url.searchParams.get("fileName")?.trim() ||
+		request.headers.get("x-file-name")?.trim() ||
+		DEFAULT_FILE_NAME;
+	const bytes = new Uint8Array(await request.arrayBuffer());
+	if (bytes.byteLength === 0) throw new ActionError("Arquivo vazio.");
+	return {
+		name,
+		type:
+			contentType && !contentType.includes("application/octet-stream")
+				? contentType.split(";")[0].trim()
+				: null,
+		bytes,
+	};
+}
+
 export async function handleInvoiceUploadPage(request: Request, token: string) {
 	const payload = verifyInvoiceUploadToken(token);
+	const json_ = request.method !== "GET" && wantsJson(request);
 	if (!payload) {
+		if (json_) {
+			return json(
+				{
+					ok: false,
+					error:
+						"Link inválido ou expirado. Gere outro com create_invoice_upload_link.",
+				},
+				410,
+			);
+		}
 		return page(
 			"Link expirado",
 			`<h1 class="err">Link inválido ou expirado</h1><p>Peça ao Claude um novo link para enviar o arquivo.</p>`,
@@ -89,11 +153,7 @@ export async function handleInvoiceUploadPage(request: Request, token: string) {
 	}
 
 	try {
-		const form = await request.formData();
-		const file = form.get("file");
-		if (!(file instanceof File) || file.size === 0) {
-			throw new ActionError("Selecione um arquivo.");
-		}
+		const file = await readUploadedFile(request);
 		const user = await loadAppUser(payload.userId);
 		if (!user) throw new ActionError("Usuário não encontrado.");
 
@@ -101,11 +161,20 @@ export async function handleInvoiceUploadPage(request: Request, token: string) {
 			storeInvoiceFile({
 				target: payload,
 				fileName: file.name,
-				bytes: new Uint8Array(await file.arrayBuffer()),
-				mimeType: file.type || null,
+				bytes: file.bytes,
+				mimeType: file.type,
 				sourceTotal: payload.sourceTotal,
 			}),
 		);
+
+		if (json_) {
+			return json({
+				ok: true,
+				importBatchId: stored.importBatchId,
+				fileName: stored.fileName,
+				target: `${payload.label} · ${payload.period}`,
+			});
+		}
 
 		return page(
 			"Arquivo guardado",
@@ -119,6 +188,7 @@ export async function handleInvoiceUploadPage(request: Request, token: string) {
 		if (!(error instanceof ActionError)) {
 			console.error("[MCP upload] Falha ao guardar arquivo:", error);
 		}
+		if (json_) return json({ ok: false, error: message }, 400);
 		return page(
 			"Erro no envio",
 			`<h1 class="err">Não foi possível guardar</h1><p>${escapeHtml(message)}</p><p><a href="">Tentar de novo</a></p>`,

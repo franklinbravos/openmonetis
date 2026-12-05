@@ -103,7 +103,7 @@ export function registerDocumentTools(server: McpServer) {
 		"create_invoice_upload_link",
 		{
 			title: "Link para enviar fatura/extrato",
-			description: `Gera um link temporário (${UPLOAD_LINK_TTL_MINUTES} min) para o usuário enviar o PDF da fatura/extrato direto ao OpenMonetis, já vinculado ao cartão/conta e mês. Use no Claude Chat, onde o arquivo anexado não chega às ferramentas. Entregue o link ao usuário.`,
+			description: `Gera um link temporário (${UPLOAD_LINK_TTL_MINUTES} min) que recebe a fatura/extrato já vinculado ao cartão/conta e mês. No Claude Chat o arquivo anexado não chega às ferramentas, mas fica no ambiente de código (ex.: /mnt/user-data/uploads): envie você mesmo com o comando de \`uploadCommand\` (curl, responde JSON com importBatchId). Se a rede do ambiente bloquear o domínio, peça ao usuário para liberá-lo em Configurações → Capacidades (domínios permitidos da execução de código) ou, em último caso, entregue \`url\` para ele enviar pelo navegador.`,
 			inputSchema: {
 				...targetShape,
 				sourceTotal: z.number().positive().optional(),
@@ -121,11 +121,13 @@ export function registerDocumentTools(server: McpServer) {
 					label,
 					exp: Date.now() + UPLOAD_LINK_TTL_MINUTES * 60 * 1000,
 				});
+				const uploadUrl = await getPublicAppUrl(`/api/mcp/upload/${token}`);
 				return {
 					success: true as const,
-					message: `Link válido por ${UPLOAD_LINK_TTL_MINUTES} minutos.`,
+					message: `Link válido por ${UPLOAD_LINK_TTL_MINUTES} minutos. Envie o arquivo com uploadCommand; se a rede bloquear, entregue url ao usuário.`,
 					data: {
-						url: await getPublicAppUrl(`/api/mcp/upload/${token}`),
+						url: uploadUrl,
+						uploadCommand: `curl -sS -H 'Accept: application/json' -F 'file=@<caminho do arquivo>' '${uploadUrl}'`,
 						target: `${label} · ${input.period}`,
 					},
 				};
