@@ -36,6 +36,8 @@ export type ImportDuplicateSnapshot = {
 	recurrenceCount?: number | null;
 	/** Anotação do cadastro: é ela que diz a qual fatura um pagamento pertence. */
 	note?: string | null;
+	/** `false` = previsto ainda em aberto (recorrente, boleto a pagar, salário a receber). */
+	isSettled?: boolean | null;
 };
 
 export type ImportDuplicateMatchOptions = {
@@ -511,6 +513,44 @@ export function countImportMatchScore(score: ImportMatchScore): number {
 	return Number(score.date) + Number(score.amount) + Number(score.description);
 }
 
+/** Janela, em dias, para casar um previsto em aberto com o movimento real. */
+export const PENDING_FORECAST_DAY_WINDOW = 7;
+
+function daysBetween(a: string, b: string): number {
+	const [ay, am, ad] = a.split("-").map(Number);
+	const [by, bm, bd] = b.split("-").map(Number);
+	return (
+		Math.abs(Date.UTC(ay, am - 1, ad) - Date.UTC(by, bm - 1, bd)) / 86_400_000
+	);
+}
+
+/**
+ * Previsto em aberto que o extrato realizou: o salário recorrente lançado para
+ * 05/12 que caiu em 03/12, com o nome do pagador ("Landor…") no lugar do nome
+ * do cadastro ("Salário Kolivo"). Só valor e tipo batem — data e nome não —,
+ * então pela regra de 2 de 3 a linha entrava como nova e duplicava a receita.
+ * Mesmo valor e tipo, até 7 dias de distância e o cadastro ainda não realizado
+ * bastam para sugerir o vínculo (o usuário confirma).
+ */
+export function isPendingForecastCandidate(
+	row: ImportRowForMatch,
+	existing: ImportDuplicateSnapshot,
+): boolean {
+	if (existing.isSettled !== false) return false;
+	if (isTransferLegSnapshot(existing)) return false;
+	const existingDate = toDateOnlyString(existing.purchaseDate);
+	if (!row.date || !existingDate) return false;
+	if (daysBetween(row.date, existingDate) > PENDING_FORECAST_DAY_WINDOW) {
+		return false;
+	}
+	return amountsMatchForImportDuplicate(
+		row.transactionType,
+		row.amount,
+		existing.transactionType,
+		Number(existing.amount),
+	);
+}
+
 /** Score efetivo: parcela N/M + valor ou nome+valor na mesma fatura contam como match completo. */
 function effectiveImportMatchScore(
 	row: ImportRowForMatch,
@@ -524,7 +564,9 @@ function effectiveImportMatchScore(
 	if (isSameInvoicePeriodFlatDuplicate(row, existing, options)) {
 		return 3;
 	}
-	return countImportMatchScore(score);
+	const total = countImportMatchScore(score);
+	if (total < 2 && isPendingForecastCandidate(row, existing)) return 2;
+	return total;
 }
 
 function linkSuggestionPriority(score: ImportMatchScore): number {

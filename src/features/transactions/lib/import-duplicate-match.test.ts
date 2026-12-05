@@ -883,3 +883,65 @@ describe("direção da perna de transferência", () => {
 		).toBe("match");
 	});
 });
+
+describe("previsto em aberto realizado pelo extrato", () => {
+	const salaryForecast = {
+		id: "salario-dez",
+		ofxFitId: null,
+		name: "Salário Kolivo",
+		amount: "20000.00",
+		purchaseDate: new Date(2026, 11, 5),
+		transactionType: "Receita",
+		currentInstallment: null,
+		installmentCount: null,
+		payerId: "payer-1",
+		categoryId: "cat-salario",
+		accountId: "inter-pj",
+		isSettled: false,
+	};
+	const statementRow = {
+		date: "2026-12-03",
+		amount: 20000,
+		description:
+			'Transferencia recebida: "341 1619 377821 LANDOR SOLUCOES EM TECNOLOGIA"',
+		transactionType: "income" as const,
+	};
+
+	it("sugere vincular o recorrente em aberto mesmo com data e nome diferentes", () => {
+		const matches = resolveSemanticImportMatches(
+			[statementRow],
+			[salaryForecast],
+		);
+		expect(matches.get(0)?.existing.id).toBe("salario-dez");
+		expect(matches.get(0)?.validation.status).toBe("link_suggestion");
+	});
+
+	it("não sugere quando o cadastro já foi realizado", () => {
+		const matches = resolveSemanticImportMatches(
+			[statementRow],
+			[{ ...salaryForecast, isSettled: true }],
+		);
+		expect(matches.size).toBe(0);
+	});
+
+	it("não sugere fora da janela de 7 dias nem com valor ou tipo diferente", () => {
+		expect(
+			resolveSemanticImportMatches(
+				[{ ...statementRow, date: "2026-11-25" }],
+				[salaryForecast],
+			).size,
+		).toBe(0);
+		expect(
+			resolveSemanticImportMatches(
+				[{ ...statementRow, amount: 19999 }],
+				[salaryForecast],
+			).size,
+		).toBe(0);
+		expect(
+			resolveSemanticImportMatches(
+				[{ ...statementRow, transactionType: "expense" as const }],
+				[salaryForecast],
+			).size,
+		).toBe(0);
+	});
+});

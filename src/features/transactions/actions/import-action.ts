@@ -46,7 +46,10 @@ import {
 	type ExistingInstallmentEdit,
 } from "@/features/transactions/lib/import-amount-edit";
 import { IMPORT_BATCH_STATUS } from "@/features/transactions/lib/import-batch-status";
-import type { ImportDuplicateSnapshot } from "@/features/transactions/lib/import-duplicate-match";
+import {
+	type ImportDuplicateSnapshot,
+	PENDING_FORECAST_DAY_WINDOW,
+} from "@/features/transactions/lib/import-duplicate-match";
 import {
 	buildInstallmentOccurrenceKey,
 	buildInstallmentSeriesKey,
@@ -525,6 +528,7 @@ export async function fetchAccountImportDuplicateSnapshots(
 		accountId: transactions.accountId,
 		transferId: transactions.transferId,
 		note: transactions.note,
+		isSettled: transactions.isSettled,
 	} as const;
 
 	const accountRows = await db
@@ -539,6 +543,25 @@ export async function fetchAccountImportDuplicateSnapshots(
 				),
 				gte(transactions.purchaseDate, fromDate),
 				lte(transactions.purchaseDate, toDate),
+			),
+		);
+
+	// Previstos em aberto um pouco fora do intervalo do arquivo: o salário
+	// lançado para 05/12 que caiu em 03/12 num extrato que vai até 04/12.
+	const forecastFrom = new Date(fromDate);
+	forecastFrom.setDate(forecastFrom.getDate() - PENDING_FORECAST_DAY_WINDOW);
+	const forecastTo = new Date(toDate);
+	forecastTo.setDate(forecastTo.getDate() + PENDING_FORECAST_DAY_WINDOW);
+	const forecastRows = await db
+		.select(snapshotSelect)
+		.from(transactions)
+		.where(
+			and(
+				eq(transactions.userId, dataOwnerUserId),
+				eq(transactions.accountId, accountId),
+				eq(transactions.isSettled, false),
+				gte(transactions.purchaseDate, forecastFrom),
+				lte(transactions.purchaseDate, forecastTo),
 			),
 		);
 
@@ -564,7 +587,7 @@ export async function fetchAccountImportDuplicateSnapshots(
 	}
 
 	const byId = new Map<string, (typeof accountRows)[number]>();
-	for (const row of [...accountRows, ...pairedLegRows]) {
+	for (const row of [...accountRows, ...forecastRows, ...pairedLegRows]) {
 		byId.set(row.id, row);
 	}
 
@@ -582,6 +605,7 @@ export async function fetchAccountImportDuplicateSnapshots(
 		accountId: row.accountId,
 		transferId: row.transferId,
 		note: row.note,
+		isSettled: row.isSettled,
 	}));
 }
 
@@ -591,6 +615,12 @@ const linkImportSchema = z.object({
 	externalId: z.string().nullable().optional(),
 	mergeDescription: z.enum(["import", "existing"]),
 	fallbackPayerId: uuidSchema("Pessoa").nullable().optional(),
+	/** Data do movimento no arquivo (YYYY-MM-DD). Realiza o previsto em aberto. */
+	importedDate: z
+		.string()
+		.regex(/^\d{4}-\d{2}-\d{2}$/)
+		.nullable()
+		.optional(),
 });
 
 function appendReplacedNameToNote(
@@ -650,6 +680,9 @@ async function performLinkImportToExisting(
 			note: true,
 			ofxFitId: true,
 			payerId: true,
+			isSettled: true,
+			accountId: true,
+			cardId: true,
 		},
 		where: and(
 			eq(transactions.userId, dataOwnerUserId),
@@ -693,6 +726,22 @@ async function performLinkImportToExisting(
 		nextNote = appendReplacedNameToNote(existing.note, "Extrato", imported);
 	}
 
+	// Previsto em aberto (recorrente, salário a receber) que o extrato
+	// realizou: passa a valer a data do banco e fica realizado. Em conta o
+	// período acompanha a data; no cartão o período é a fatura e não muda.
+	const realizesForecast =
+		existing.isSettled === false && Boolean(data.importedDate);
+	const forecastPatch =
+		realizesForecast && data.importedDate
+			? {
+					purchaseDate: parseLocalDateString(data.importedDate),
+					isSettled: true,
+					...(existing.accountId && !existing.cardId
+						? { period: data.importedDate.slice(0, 7) }
+						: {}),
+				}
+			: {};
+
 	await db
 		.update(transactions)
 		.set({
@@ -700,6 +749,7 @@ async function performLinkImportToExisting(
 			note: nextNote,
 			ofxFitId: existing.ofxFitId ?? data.externalId ?? null,
 			payerId: nextPayerId,
+			...forecastPatch,
 		})
 		.where(
 			and(
