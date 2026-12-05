@@ -48,6 +48,7 @@ import {
 	hasInvoicePaymentMeta,
 	InvoicePaymentDetailsSection,
 } from "../shared/invoice-payment-meta";
+import { TransactionLinksSection } from "../shared/transaction-links-section";
 import type { TransactionItem } from "../types";
 
 interface TransactionDetailsDialogProps {
@@ -485,6 +486,8 @@ export function TransactionDetailsDialog({
 								/>
 							</section>
 						) : null}
+
+						<TransactionLinksSection transactionId={details.id} />
 
 						{details.note && !isInvoicePayment ? (
 							<section className="space-y-2">

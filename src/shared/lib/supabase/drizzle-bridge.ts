@@ -261,6 +261,7 @@ const TABLE_BY_JS_NAME: Record<string, Table> = {
 	establishmentLogos: schema.establishmentLogos,
 	loans: schema.loans,
 	loanMovements: schema.loanMovements,
+	transactionLinks: schema.transactionLinks,
 };
 
 const TABLE_BY_DB_NAME: Record<string, Table> = Object.fromEntries(

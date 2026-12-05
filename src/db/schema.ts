@@ -1086,6 +1086,50 @@ export const installmentAnticipationsRelations = relations(
 	}),
 );
 
+// ===================== TRANSACTION LINKS =====================
+
+/**
+ * Vínculo por ID entre lançamentos: um recebimento ou pagamento (origem) que
+ * quita, total ou parcialmente, outro lançamento (destino). Ex.: o Pix de
+ * R$ 208 da Rebeca (origem) cobre o Discamp de R$ 155,15 e o saco de R$ 52,85
+ * (destinos). N:N com valor alocado — um Pix cobre várias despesas e uma
+ * despesa pode ser paga por vários Pix.
+ */
+export const transactionLinks = pgTable(
+	"lancamento_vinculos",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		sourceTransactionId: uuid("origem_id")
+			.notNull()
+			.references(() => transactions.id, { onDelete: "cascade" }),
+		targetTransactionId: uuid("destino_id")
+			.notNull()
+			.references(() => transactions.id, { onDelete: "cascade" }),
+		amount: numeric("valor", { precision: 12, scale: 2 }).notNull(),
+		kind: text("tipo").notNull(), // reembolso | pagamento | adiantamento
+		note: text("anotacao"),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		userIdIdx: index("lancamento_vinculos_user_id_idx").on(table.userId),
+		sourceIdx: index("lancamento_vinculos_origem_id_idx").on(
+			table.sourceTransactionId,
+		),
+		targetIdx: index("lancamento_vinculos_destino_id_idx").on(
+			table.targetTransactionId,
+		),
+		pairKey: uniqueIndex("lancamento_vinculos_origem_destino_key").on(
+			table.sourceTransactionId,
+			table.targetTransactionId,
+		),
+	}),
+);
+
 // ===================== ATTACHMENTS =====================
 
 export const attachments = pgTable(

@@ -2,6 +2,7 @@ import type { TransactionDialogOptions } from "@/features/transactions/actions/f
 import type { InstallmentSeriesOccurrence } from "@/features/transactions/actions/installment-series";
 import type { TransactionItem } from "@/features/transactions/components/types";
 import type { TransactionsExportContext } from "@/features/transactions/lib/export-types";
+import type { TransactionLinksData } from "@/features/transactions/lib/transaction-links-queries";
 import {
 	TRANSACTIONS_VIEW_MODE_PARAM,
 	type TransactionsViewMode,
@@ -282,6 +283,16 @@ export async function getEligibleInstallmentsClient(
 	const params = new URLSearchParams({ anticipationPeriod });
 	return fetchActionResult<EligibleInstallment[]>(
 		`/api/transactions/installments/${seriesId}/eligible?${params}`,
+	);
+}
+
+export async function fetchTransactionLinksClient(
+	transactionId: string,
+): Promise<TransactionLinksData> {
+	return fetchJsonData<TransactionLinksData>(
+		`/api/transactions/${transactionId}/links`,
+		undefined,
+		"Não foi possível carregar os vínculos.",
 	);
 }
 

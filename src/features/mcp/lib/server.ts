@@ -17,6 +17,7 @@ const SERVER_INSTRUCTIONS = `OpenMonetis — finanças pessoais/familiares (BRL)
 - Faturas e extratos: arquivo anexado na conversa não chega às ferramentas — gere create_invoice_upload_link, entregue o link ao usuário e, depois do envio, pegue o importBatchId em list_invoice_files. Com os bytes do arquivo, use attach_invoice_file.
 - Conferência: reconcile_invoice_file (lê o arquivo no servidor, inclusive PDF com senha via set_card_pdf_password) → mostre divergências → import_invoice_file_lines para o que falta → update_transactions para corrigir → reconcile de novo até fechar. Os prompts conferir_fatura e conferir_extrato têm o roteiro completo.
 - Em extrato: Pix para contas próprias e aplicações/resgates são transferências (transfer_between_accounts); pagamentos de fatura vão por set_invoice_payment_status/register_invoice_payments.
+- Reembolsos e pagamentos que quitam outros lançamentos (Pix de alguém devolvendo uma compra, um Pix que cobre várias despesas): link_transactions com o recebimento como origem e as despesas como destinos, com o valor de cada uma. Não registre esse vínculo só em texto na anotação.
 - Empréstimos de pessoas: list_loans → create_loan vinculando os lançamentos em "Empréstimo" → register_loan_payment para cada pagamento de volta (vincule o lançamento do extrato quando existir).`;
 
 /**

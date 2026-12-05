@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { cards, categories, transactions } from "@/db/schema";
+import { cards, categories, transactionLinks, transactions } from "@/db/schema";
 import { buildRefundNote, isRefundNote } from "@/shared/lib/accounts/constants";
 import { getUser } from "@/shared/lib/auth/server";
 import { db } from "@/shared/lib/db";
@@ -158,6 +158,19 @@ export async function refundTransactionAction(
 				payerId: original.payerId,
 			})
 			.returning({ id: transactions.id });
+
+		// Rastreio por ID: o reembolso (origem) quita a despesa original
+		// (destino). A anotação AUTO_REEMBOLSO continua para os filtros antigos.
+		if (inserted?.id) {
+			await db.insert(transactionLinks).values({
+				userId: dataOwnerUserId,
+				sourceTransactionId: inserted.id,
+				targetTransactionId: original.id,
+				amount: formatDecimalForDbRequired(amountAbs),
+				kind: "reembolso",
+				note: "Estorno automático",
+			});
+		}
 
 		revalidate(user.id);
 

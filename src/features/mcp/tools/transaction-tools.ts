@@ -20,6 +20,10 @@ import {
 	deleteTransactionBulkAction,
 	updateTransactionBulkAction,
 } from "@/features/transactions/actions/bulk-actions";
+import {
+	linkTransactionsAction,
+	unlinkTransactionsAction,
+} from "@/features/transactions/actions/link-actions";
 import { refundTransactionAction } from "@/features/transactions/actions/refund-action";
 import {
 	convertTransactionToInstallmentAction,
@@ -34,6 +38,8 @@ import {
 	TRANSACTION_CONDITIONS,
 	TRANSACTION_TYPES,
 } from "@/features/transactions/lib/constants";
+import { TRANSACTION_LINK_KINDS } from "@/features/transactions/lib/transaction-links";
+import { loadTransactionLinks } from "@/features/transactions/lib/transaction-links-queries";
 import {
 	fetchTransactionsMonthSummaries,
 	fetchTransactionsPage,
@@ -362,7 +368,7 @@ export function registerTransactionTools(server: McpServer) {
 		{
 			title: "Detalhar lançamento",
 			description:
-				"Retorna um lançamento pelo ID, com categoria, conta/cartão e pessoa.",
+				"Retorna um lançamento pelo ID, com categoria, conta/cartão, pessoa e vínculos (`links.settles`: o que ele quita; `links.settledBy`: o que o quita).",
 			inputSchema: { id: idField("lançamento") },
 			annotations: { readOnlyHint: true },
 		},
@@ -370,7 +376,9 @@ export function registerTransactionTools(server: McpServer) {
 			runRead(async () => {
 				const row = await loadOwnedTransaction(id);
 				if (!row) throw new ActionError("Lançamento não encontrado.");
-				return serializeTransaction(row);
+				const { dataOwnerUserId } = await getMcpFinancialContext();
+				const links = await loadTransactionLinks(dataOwnerUserId, id);
+				return { ...serializeTransaction(row), links };
 			}),
 	);
 
@@ -678,6 +686,55 @@ export function registerTransactionTools(server: McpServer) {
 			},
 		},
 		(input) => runAction(() => refundTransactionAction(input)),
+	);
+
+	server.registerTool(
+		"link_transactions",
+		{
+			title: "Vincular recebimento/pagamento a lançamentos",
+			description:
+				"Grava por ID que um lançamento (origem: o Pix recebido, o pagamento feito) quita outros (destinos), com o valor alocado em cada um. Ex.: o Pix de R$ 208 de quem foi reembolsar cobre duas despesas. N:N: um Pix pode cobrir várias despesas e uma despesa pode ser paga por vários Pix. Sem amount, o destino recebe o que ainda está livre nele (limitado ao que sobra na origem). Use no lugar de anotar o vínculo em texto.",
+			inputSchema: {
+				sourceTransactionId: idField("lançamento de origem").describe(
+					"O recebimento ou pagamento que quita os destinos.",
+				),
+				kind: z
+					.enum(TRANSACTION_LINK_KINDS)
+					.describe(
+						"reembolso = alguém devolveu o que foi gasto; pagamento = quita uma conta/dívida; adiantamento = pago antes da despesa existir.",
+					),
+				targets: z
+					.array(
+						z.object({
+							transactionId: idField("lançamento de destino"),
+							amount: z
+								.number()
+								.positive()
+								.optional()
+								.describe(
+									"Valor alocado (positivo). Vazio = o que está livre.",
+								),
+						}),
+					)
+					.min(1)
+					.max(50),
+				note: z.string().trim().max(500).optional(),
+			},
+		},
+		(input) => runAction(() => linkTransactionsAction(input)),
+	);
+
+	server.registerTool(
+		"unlink_transactions",
+		{
+			title: "Remover vínculo entre lançamentos",
+			description:
+				"Remove vínculos pelo linkId (de get_transaction → links). Os lançamentos continuam; só a ligação some.",
+			inputSchema: {
+				linkIds: z.array(idField("vínculo")).min(1).max(100),
+			},
+		},
+		(input) => runAction(() => unlinkTransactionsAction(input)),
 	);
 
 	server.registerTool(

@@ -78,6 +78,8 @@ A ideia é simples: ter um lugar onde consigo ver todas as minhas contas, cartõ
 
 🤝 **Empréstimos** — Controle o dinheiro que pegou emprestado com pessoas: entradas vinculadas aos lançamentos, baixas conforme for pagando e saldo devedor por credor.
 
+🔗 **Vínculos entre lançamentos** — Ligue por ID um recebimento ou pagamento às despesas que ele quita (ex.: um Pix de reembolso cobrindo várias compras), com o valor de cada uma.
+
 💸 **Parcelamentos avançados** — Séries de parcelas, antecipação com cálculo de desconto, análise consolidada.
 
 🤖 **Insights com IA** — Análises geradas por Claude, GPT, Gemini, MiniMax, OpenRouter ou modelos locais via Ollama. Insights personalizados e histórico salvo.
@@ -604,7 +606,7 @@ O OpenMonetis expõe um servidor [MCP](https://modelcontextprotocol.io) em `/api
 |---|---|
 | Contexto | `get_profile`, `get_reference_data` (IDs e valores válidos de todos os campos) |
 | Visão geral | `get_period_summary`, `get_monthly_history` |
-| Lançamentos | `list_transactions`, `get_transaction`, `create_transaction`, `create_transactions_batch`, `update_transaction`, `delete_transaction`, `delete_transactions`, `set_transaction_settled`, `refund_transaction`, `convert_transaction` |
+| Lançamentos | `list_transactions`, `get_transaction`, `create_transaction`, `create_transactions_batch`, `update_transaction`, `delete_transaction`, `delete_transactions`, `set_transaction_settled`, `refund_transaction`, `convert_transaction`, `link_transactions`, `unlink_transactions` |
 | Contas | `list_accounts`, `create_account`, `update_account`, `delete_account`, `transfer_between_accounts`, `add_account_yield`, `adjust_account_balance`, `search_logos` |
 | Cartões e faturas | `create_card`, `update_card`, `delete_card`, `list_invoices`, `get_invoice`, `set_invoice_payment_status`, `update_invoice_payment_date`, `adjust_invoice_total`, `register_invoice_payments` |
 | Categorias | `create_category`, `update_category`, `delete_category`, `set_transaction_category`, `move_category_transactions` |
