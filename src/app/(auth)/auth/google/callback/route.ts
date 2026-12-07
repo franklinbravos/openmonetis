@@ -14,10 +14,11 @@ import {
 	createNativeHandoffCode,
 	parseNativeGoogleState,
 } from "@/shared/lib/auth/native-app";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 
-function resolveRedirectUri(request: NextRequest): string {
-	const requestUrl = new URL(request.url);
-	const fromRequest = `${requestUrl.origin}${requestUrl.pathname}`;
+async function resolveRedirectUri(request: NextRequest): Promise<string> {
+	// Atrás do proxy, request.url pode vir com o endereço interno (0.0.0.0:3000)
+	const fromRequest = await getPublicAppUrl(getGoogleOAuthCallbackPath());
 
 	const cookieValue = request.cookies.get(
 		GOOGLE_OAUTH_REDIRECT_URI_COOKIE,
@@ -36,7 +37,7 @@ function resolveRedirectUri(request: NextRequest): string {
 export async function GET(request: NextRequest) {
 	if (!isGoogleOAuthConfigured()) {
 		return NextResponse.redirect(
-			new URL("/?error=oauth_callback_failed", request.url),
+			await getPublicAppUrl("/?error=oauth_callback_failed"),
 		);
 	}
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
 	}
 
 	if (oauthError) {
-		const loginUrl = new URL("/", request.url);
+		const loginUrl = new URL(await getPublicAppUrl("/"));
 		loginUrl.searchParams.set("error", oauthError);
 		const description = requestUrl.searchParams.get("error_description");
 		if (description) {
@@ -66,16 +67,16 @@ export async function GET(request: NextRequest) {
 	if (!code) {
 		return clearRedirectCookie(
 			NextResponse.redirect(
-				new URL("/?error=oauth_callback_failed", request.url),
+				await getPublicAppUrl("/?error=oauth_callback_failed"),
 			),
 		);
 	}
 
-	const redirectUri = resolveRedirectUri(request);
+	const redirectUri = await resolveRedirectUri(request);
 	const result = await exchangeGoogleAuthCode(code, redirectUri);
 
 	if (!result.ok) {
-		const loginUrl = new URL("/", request.url);
+		const loginUrl = new URL(await getPublicAppUrl("/"));
 		loginUrl.searchParams.set("error", result.error);
 		return clearRedirectCookie(NextResponse.redirect(loginUrl));
 	}
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
 	}
 
 	return clearRedirectCookie(
-		NextResponse.redirect(new URL("/dashboard", request.url)),
+		NextResponse.redirect(await getPublicAppUrl("/dashboard")),
 	);
 }
 
@@ -111,7 +112,7 @@ async function handleNativeCallback(
 
 	const result = await exchangeGoogleCodeForProfile(
 		code,
-		resolveRedirectUri(request),
+		await resolveRedirectUri(request),
 	);
 	if (!result.ok) return back({ error: result.error });
 
