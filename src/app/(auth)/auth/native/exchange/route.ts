@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { establishSessionForEmail } from "@/shared/lib/auth/google-auth-session";
 import { verifyNativeHandoffCode } from "@/shared/lib/auth/native-app";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 
 /**
  * Chamado pelo WebView do app Android (POST de formulário) com o código que
@@ -8,9 +9,11 @@ import { verifyNativeHandoffCode } from "@/shared/lib/auth/native-app";
  * Supabase nos cookies do WebView e segue para o dashboard.
  */
 export async function POST(request: NextRequest) {
-	const fail = (error: string) =>
+	// Redireciona pelo host público (request.url atrás do proxy pode ser interno)
+	const publicUrl = (path: string) => getPublicAppUrl(path);
+	const fail = async (error: string) =>
 		NextResponse.redirect(
-			new URL(`/?error=${encodeURIComponent(error)}`, request.url),
+			await publicUrl(`/?error=${encodeURIComponent(error)}`),
 			303,
 		);
 
@@ -34,5 +37,5 @@ export async function POST(request: NextRequest) {
 	const result = await establishSessionForEmail(handoff.email);
 	if (!result.ok) return fail("oauth_callback_failed");
 
-	return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+	return NextResponse.redirect(await publicUrl("/dashboard"), 303);
 }

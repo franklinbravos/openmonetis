@@ -1,5 +1,4 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getAppOrigin } from "@/shared/lib/app-url";
 import {
 	GOOGLE_OAUTH_REDIRECT_URI_COOKIE,
 	getGoogleOAuthCallbackUrl,
@@ -13,6 +12,7 @@ import {
 	isValidNativeState,
 	isValidPkceChallenge,
 } from "@/shared/lib/auth/native-app";
+import { getPublicAppUrl } from "@/shared/lib/request-origin";
 
 /**
  * Início do login com Google pelo app Android (aberto numa Custom Tab).
@@ -39,9 +39,9 @@ export async function GET(request: NextRequest) {
 		);
 	}
 
-	const redirectUri = getGoogleOAuthCallbackUrl(
-		getAppOrigin() || request.nextUrl.origin,
-	);
+	// Host público da requisição (proxy), não o APP_URL: em produção o APP_URL
+	// pode ter ficado com o endereço de desenvolvimento (localhost).
+	const redirectUri = getGoogleOAuthCallbackUrl(await getPublicAppUrl());
 
 	const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
 	googleUrl.searchParams.set("client_id", clientId);
