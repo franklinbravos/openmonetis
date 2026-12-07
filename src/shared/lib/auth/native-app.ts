@@ -123,6 +123,59 @@ export function verifyNativeHandoffCode(
  * explícito para que só o app oficial receba o código.
  */
 export function buildReturnToAppUrl(params: Record<string, string>): string {
+	// (usada pela página /auth/native/return — ver renderReturnToAppPage)
 	const query = new URLSearchParams(params).toString();
 	return `intent://auth/google?${query}#Intent;scheme=${NATIVE_APP_SCHEME};package=${NATIVE_APP_PACKAGE};end`;
+}
+
+/** Caminho da página que devolve ao app (recarregar não reusa o código do Google). */
+export function buildNativeReturnPath(params: Record<string, string>): string {
+	return `/auth/native/return?${new URLSearchParams(params).toString()}`;
+}
+
+function escapeHtml(value: string): string {
+	return value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+/**
+ * Página de retorno ao app. Tenta abrir o app sozinha e mostra um botão: o Chrome
+ * pode bloquear abrir um app a partir de redirecionamento sem toque do usuário.
+ */
+export function renderReturnToAppPage(
+	params: Record<string, string>,
+	failed: boolean,
+): string {
+	const intentUrl = buildReturnToAppUrl(params);
+	const href = escapeHtml(intentUrl);
+	const message = failed
+		? "Não foi possível entrar com o Google. Volte ao app para tentar de novo."
+		: "Login confirmado. Volte ao app para continuar.";
+
+	return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OpenMonetis</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#fafcfe;color:#111827}
+main{max-width:360px;padding:32px 24px;text-align:center}
+p{font-size:17px;line-height:1.5;margin:0 0 24px}
+a{display:block;padding:14px 20px;border-radius:12px;background:#3556b1;color:#fff;font-weight:600;text-decoration:none;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<p>${escapeHtml(message)}</p>
+<a id="voltar" href="${href}">Voltar para o app</a>
+</main>
+<script>setTimeout(function(){window.location.replace(document.getElementById("voltar").href)},150)</script>
+</body>
+</html>`;
 }

@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
 	const response = NextResponse.redirect(googleUrl);
 	response.cookies.set(
 		GOOGLE_OAUTH_REDIRECT_URI_COOKIE,
-		encodeURIComponent(redirectUri),
+		redirectUri, // o Next já codifica o valor do cookie
 		{ path: "/", maxAge: 600, sameSite: "lax", httpOnly: true },
 	);
 	return response;

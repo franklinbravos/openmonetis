@@ -5,6 +5,7 @@ import {
 	buildReturnToAppUrl,
 	createNativeHandoffCode,
 	parseNativeGoogleState,
+	renderReturnToAppPage,
 	verifyNativeHandoffCode,
 } from "@/shared/lib/auth/native-app";
 
@@ -76,5 +77,15 @@ describe("native-app handoff", () => {
 		const url = buildReturnToAppUrl({ state, code: "a.b" });
 		expect(url).toContain("package=br.com.openmonetis.app");
 		expect(url.startsWith("intent://auth/google?state=")).toBe(true);
+	});
+
+	it("página de retorno escapa o erro e aponta para o app", () => {
+		const html = renderReturnToAppPage(
+			{ state, error: '<script>alert(1)</script>"' },
+			true,
+		);
+		expect(html).not.toContain("<script>alert(1)");
+		expect(html).toContain("package=br.com.openmonetis.app");
+		expect(html).toContain("Voltar para o app");
 	});
 });

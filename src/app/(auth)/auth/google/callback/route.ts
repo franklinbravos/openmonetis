@@ -10,7 +10,7 @@ import {
 	exchangeGoogleCodeForProfile,
 } from "@/shared/lib/auth/google-exchange";
 import {
-	buildReturnToAppUrl,
+	buildNativeReturnPath,
 	createNativeHandoffCode,
 	parseNativeGoogleState,
 } from "@/shared/lib/auth/native-app";
@@ -102,31 +102,36 @@ async function handleNativeCallback(
 	{ state, challenge }: { state: string; challenge: string },
 	oauthError: string | null,
 ): Promise<NextResponse> {
-	const back = (params: Record<string, string>) =>
-		NextResponse.redirect(buildReturnToAppUrl({ state, ...params }));
+	// 303 para uma página própria: recarregar não reenvia o código do Google
+	// (que só vale uma vez) e o botão garante o toque que o Chrome exige.
+	const back = async (params: Record<string, string>) =>
+		NextResponse.redirect(
+			await getPublicAppUrl(buildNativeReturnPath({ state, ...params })),
+			303,
+		);
 
-	if (oauthError) return back({ error: oauthError });
+	if (oauthError) return await back({ error: oauthError });
 
 	const code = new URL(request.url).searchParams.get("code");
-	if (!code) return back({ error: "oauth_callback_failed" });
+	if (!code) return await back({ error: "oauth_callback_failed" });
 
 	const result = await exchangeGoogleCodeForProfile(
 		code,
 		await resolveRedirectUri(request),
 	);
-	if (!result.ok) return back({ error: result.error });
+	if (!result.ok) return await back({ error: result.error });
 
 	try {
 		await ensureAuthUser(result.profile);
 	} catch (error) {
 		if (error instanceof Error && error.message === "signup_disabled") {
-			return back({ error: "signup_disabled" });
+			return await back({ error: "signup_disabled" });
 		}
 		console.error("Native Google login failed:", error);
-		return back({ error: "oauth_callback_failed" });
+		return await back({ error: "oauth_callback_failed" });
 	}
 
-	return back({
+	return await back({
 		code: createNativeHandoffCode(result.profile.email, challenge),
 	});
 }
