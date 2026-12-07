@@ -44,7 +44,7 @@ async function findAuthUserIdByEmail(email: string): Promise<string | null> {
 	return null;
 }
 
-async function ensureAuthUser(profile: GoogleProfile): Promise<string> {
+export async function ensureAuthUser(profile: GoogleProfile): Promise<string> {
 	const admin = getSupabaseAdmin();
 	const email = profile.email;
 
@@ -101,7 +101,55 @@ async function ensureAuthUser(profile: GoogleProfile): Promise<string> {
 }
 
 /**
- * Cria sessão Supabase via Admin API + verifyOtp, sem configurar provider Google no painel.
+ * Cria sessão Supabase (cookies da resposta atual) para um e-mail já existente,
+ * via Admin API + verifyOtp — sem configurar provider Google no painel.
+ */
+export async function establishSessionForEmail(
+	email: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+	const admin = getSupabaseAdmin();
+	const { data: linkData, error: linkError } =
+		await admin.auth.admin.generateLink({
+			type: "magiclink",
+			email,
+		});
+
+	if (linkError || !linkData?.properties?.hashed_token) {
+		console.error("Google auth generateLink failed:", linkError);
+		return {
+			ok: false,
+			error: "Não foi possível concluir o login com Google.",
+		};
+	}
+
+	const supabase = await createClient();
+	const tokenHash = linkData.properties.hashed_token;
+
+	const { error: verifyError } = await supabase.auth.verifyOtp({
+		type: "magiclink",
+		token_hash: tokenHash,
+	});
+
+	if (verifyError) {
+		const { error: retryError } = await supabase.auth.verifyOtp({
+			type: "email",
+			token_hash: tokenHash,
+		});
+
+		if (retryError) {
+			console.error("Google auth verifyOtp failed:", verifyError, retryError);
+			return {
+				ok: false,
+				error: "Não foi possível concluir o login com Google.",
+			};
+		}
+	}
+
+	return { ok: true };
+}
+
+/**
+ * Garante o usuário do perfil Google e cria a sessão Supabase.
  * Toda a validação OAuth acontece no Next.js; o banco só recebe usuário/sessão via service role.
  */
 export async function establishGoogleAuthSession(
@@ -109,46 +157,7 @@ export async function establishGoogleAuthSession(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	try {
 		await ensureAuthUser(profile);
-
-		const admin = getSupabaseAdmin();
-		const { data: linkData, error: linkError } =
-			await admin.auth.admin.generateLink({
-				type: "magiclink",
-				email: profile.email,
-			});
-
-		if (linkError || !linkData?.properties?.hashed_token) {
-			console.error("Google auth generateLink failed:", linkError);
-			return {
-				ok: false,
-				error: "Não foi possível concluir o login com Google.",
-			};
-		}
-
-		const supabase = await createClient();
-		const tokenHash = linkData.properties.hashed_token;
-
-		const { error: verifyError } = await supabase.auth.verifyOtp({
-			type: "magiclink",
-			token_hash: tokenHash,
-		});
-
-		if (verifyError) {
-			const { error: retryError } = await supabase.auth.verifyOtp({
-				type: "email",
-				token_hash: tokenHash,
-			});
-
-			if (retryError) {
-				console.error("Google auth verifyOtp failed:", verifyError, retryError);
-				return {
-					ok: false,
-					error: "Não foi possível concluir o login com Google.",
-				};
-			}
-		}
-
-		return { ok: true };
+		return await establishSessionForEmail(profile.email);
 	} catch (error) {
 		if (error instanceof Error && error.message === "signup_disabled") {
 			return { ok: false, error: "signup_disabled" };

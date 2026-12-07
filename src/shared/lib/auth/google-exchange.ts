@@ -3,16 +3,34 @@ import {
 	getGoogleClientId,
 	getGoogleClientSecret,
 } from "@/shared/lib/auth/google-env";
-import { parseGoogleIdToken } from "@/shared/lib/auth/google-id-token";
+import {
+	type GoogleProfile,
+	parseGoogleIdToken,
+} from "@/shared/lib/auth/google-id-token";
 
 export type GoogleOAuthExchangeResult =
 	| { ok: true }
 	| { ok: false; error: string };
 
+export type GoogleProfileExchangeResult =
+	| { ok: true; profile: GoogleProfile }
+	| { ok: false; error: string };
+
+/** Troca o code do Google e cria a sessão Supabase nos cookies desta resposta. */
 export async function exchangeGoogleAuthCode(
 	code: string,
 	redirectUri: string,
 ): Promise<GoogleOAuthExchangeResult> {
+	const result = await exchangeGoogleCodeForProfile(code, redirectUri);
+	if (!result.ok) return result;
+	return establishGoogleAuthSession(result.profile);
+}
+
+/** Troca o code do Google pelo perfil validado, sem criar sessão. */
+export async function exchangeGoogleCodeForProfile(
+	code: string,
+	redirectUri: string,
+): Promise<GoogleProfileExchangeResult> {
 	const clientId = getGoogleClientId();
 	const clientSecret = getGoogleClientSecret();
 
@@ -60,8 +78,7 @@ export async function exchangeGoogleAuthCode(
 	}
 
 	try {
-		const profile = parseGoogleIdToken(tokens.id_token);
-		return establishGoogleAuthSession(profile);
+		return { ok: true, profile: parseGoogleIdToken(tokens.id_token) };
 	} catch (error) {
 		console.error("Google id_token validation failed:", error);
 		return { ok: false, error: "Não foi possível validar o login com Google." };

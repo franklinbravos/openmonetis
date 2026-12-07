@@ -32,6 +32,12 @@ export type GoogleSignInResult = {
 
 declare global {
 	interface Window {
+		/** Ponte JS exposta pelo WebView do app Android do OpenMonetis. */
+		OpenMonetisAndroid?: {
+			startGoogleLogin?: () => void;
+			openCaptureSettings?: () => void;
+			getAppVersion?: () => string;
+		};
 		google?: {
 			accounts: {
 				oauth2: GoogleOAuth2;
@@ -199,6 +205,12 @@ export async function signInWithGoogleDirect(): Promise<GoogleSignInResult> {
 		return { error: "Login com Google não está configurado." };
 	}
 
+	// Dentro do app Android o Google bloqueia OAuth no WebView: o app abre o
+	// fluxo numa Custom Tab e devolve a sessão pelo deep link.
+	if (startNativeGoogleLogin()) {
+		return { redirecting: true };
+	}
+
 	try {
 		await loadGoogleScript();
 	} catch {
@@ -239,6 +251,14 @@ export async function signInWithGoogleDirect(): Promise<GoogleSignInResult> {
 
 		client.requestCode();
 	});
+}
+
+function startNativeGoogleLogin(): boolean {
+	const bridge =
+		typeof window !== "undefined" ? window.OpenMonetisAndroid : undefined;
+	if (!bridge?.startGoogleLogin) return false;
+	bridge.startGoogleLogin();
+	return true;
 }
 
 export function isGoogleSignInAvailable(): boolean {

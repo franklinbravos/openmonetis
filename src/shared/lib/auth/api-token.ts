@@ -18,3 +18,8 @@ export function extractBearerToken(authHeader: string | null): string | null {
 	const match = authHeader.match(/^Bearer\s+(.+)$/i);
 	return match ? match[1] : null;
 }
+
+/** Gera um token de dispositivo (`opm_…`) — só o hash vai para o banco. */
+export function generateDeviceToken(): string {
+	return `opm_${crypto.randomBytes(32).toString("base64url")}`;
+}

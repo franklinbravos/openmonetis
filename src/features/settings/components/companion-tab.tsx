@@ -9,7 +9,8 @@ import {
 	RiShieldCheckLine,
 } from "@remixicon/react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Button } from "@/shared/components/ui/button";
 import { ApiTokensForm } from "./api-tokens-form";
 
 interface ApiToken {
@@ -27,8 +28,8 @@ interface CompanionTabProps {
 	tokens: ApiToken[];
 }
 
-const companionReleasesUrl =
-	"https://github.com/felipegcoutinho/openmonetis-companion/releases";
+const appReadmeUrl =
+	"https://github.com/franklinbravos/openmonetis/tree/main/android#readme";
 
 const steps: {
 	icon: typeof RiDownload2Line;
@@ -37,45 +38,46 @@ const steps: {
 }[] = [
 	{
 		icon: RiDownload2Line,
-		title: "Instale o APK",
+		title: "Instale o app",
 		description: (
 			<>
-				Baixe a última versão em{" "}
+				Instale o APK do app{" "}
+				<strong className="font-medium">OpenMonetis</strong> para Android 12+
+				(veja{" "}
 				<a
-					href={companionReleasesUrl}
+					href={appReadmeUrl}
 					target="_blank"
 					rel="noopener noreferrer"
 					className="inline-flex items-center gap-0.5 text-primary hover:underline"
 				>
-					Releases
+					como compilar
 					<RiExternalLinkLine className="h-3 w-3" />
 				</a>
-				. Requer Android 12+. Se o sistema pedir, habilite instalação de fontes
-				desconhecidas.
+				). Ele abre o OpenMonetis completo e captura as notificações — um app
+				só.
 			</>
 		),
 	},
 	{
 		icon: RiQrCodeLine,
-		title: "Crie o token",
+		title: "Entre na sua conta",
 		description: (
 			<>
-				Clique em <strong className="font-medium">Novo Token</strong> abaixo, dê
-				um nome ao celular e copie o código — ele{" "}
-				<strong className="font-medium">só aparece uma vez</strong>.
+				Informe a <strong className="font-medium">URL pública</strong> do seu
+				OpenMonetis e entre com e-mail ou Google. O token do aparelho é criado
+				sozinho e aparece abaixo como{" "}
+				<strong className="font-medium">App Android</strong>.
 			</>
 		),
 	},
 	{
 		icon: RiNotification3Line,
-		title: "Configure o Companion",
+		title: "Ative a captura",
 		description: (
 			<>
-				No app: informe a <strong className="font-medium">URL pública</strong>{" "}
-				do seu OpenMonetis (HTTPS acessível do celular, ex.: domínio no
-				Coolify), cole o token, toque em{" "}
-				<strong className="font-medium">Conectar</strong> e ative o acesso às
-				notificações quando solicitado.
+				Aceite o convite do app (ou toque em{" "}
+				<strong className="font-medium">Abrir captura</strong> aqui no app) e
+				libere o acesso a notificações do Android.
 			</>
 		),
 	},
@@ -95,9 +97,33 @@ const steps: {
 	},
 ];
 
+/** Botão que só aparece dentro do app Android (ponte `window.OpenMonetisAndroid`). */
+function OpenCaptureButton() {
+	const [available, setAvailable] = useState(false);
+
+	useEffect(() => {
+		setAvailable(Boolean(window.OpenMonetisAndroid?.openCaptureSettings));
+	}, []);
+
+	if (!available) return null;
+
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			onClick={() => window.OpenMonetisAndroid?.openCaptureSettings?.()}
+		>
+			<RiNotification3Line className="h-4 w-4" />
+			Abrir captura de notificações
+		</Button>
+	);
+}
+
 export function CompanionTab({ tokens }: CompanionTabProps) {
 	return (
 		<div className="space-y-6">
+			<OpenCaptureButton />
+
 			{/* Steps */}
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				{steps.map((step, index) => (
@@ -125,7 +151,9 @@ export function CompanionTab({ tokens }: CompanionTabProps) {
 				<span>
 					O celular precisa alcançar seu servidor pela internet.{" "}
 					<code className="rounded bg-muted px-1 py-0.5">localhost</code> não
-					funciona — use o domínio público onde o OpenMonetis está hospedado.
+					funciona — use o domínio público onde o OpenMonetis está hospedado. O
+					antigo app Companion continua funcionando com um token criado em{" "}
+					<strong className="font-medium">Novo Token</strong>.
 				</span>
 			</p>
 
