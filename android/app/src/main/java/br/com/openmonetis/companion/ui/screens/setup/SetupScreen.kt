@@ -9,7 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -90,6 +97,8 @@ fun SetupScreen(
             when (step) {
                 SetupStep.SERVER_URL -> ServerUrlStep(
                     serverUrl = uiState.serverUrl,
+                    scheme = uiState.scheme,
+                    onSchemeChange = viewModel::updateScheme,
                     isLoading = uiState.isLoading,
                     error = uiState.error,
                     onServerUrlChange = viewModel::updateServerUrl,
@@ -109,19 +118,25 @@ fun SetupScreen(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun ServerUrlStep(
     serverUrl: String,
+    scheme: String,
+    onSchemeChange: (String) -> Unit,
     isLoading: Boolean,
     error: String?,
     onServerUrlChange: (String) -> Unit,
     onVerifyConnection: () -> Unit
 ) {
+    // Rola e sobe junto com o teclado, para o campo e o botão ficarem visíveis
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically)
     ) {
         Icon(
             imageVector = Icons.Default.Cloud,
@@ -141,19 +156,43 @@ private fun ServerUrlStep(
 
         Spacer(modifier = Modifier.height(32.dp))
 
+        val schemes = listOf(SCHEME_HTTPS, SCHEME_HTTP)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            schemes.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = scheme == option,
+                    onClick = { onSchemeChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = schemes.size)
+                ) {
+                    Text(option.removeSuffix("://"))
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedTextField(
             value = serverUrl,
             onValueChange = onServerUrlChange,
             label = { Text(stringResource(R.string.setup_server_url_label)) },
             placeholder = { Text(stringResource(R.string.setup_server_url_placeholder)) },
+            prefix = { Text(scheme) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Done
+                imeAction = ImeAction.Go,
+                autoCorrectEnabled = false
+            ),
+            keyboardActions = KeyboardActions(
+                onGo = { if (serverUrl.isNotBlank() && !isLoading) onVerifyConnection() }
             ),
             isError = error != null,
-            supportingText = error?.let { { Text(it, color = MaterialTheme.colorScheme.error) } }
+            supportingText = when {
+                error != null -> { { Text(error, color = MaterialTheme.colorScheme.error) } }
+                scheme == SCHEME_HTTP -> { { Text(stringResource(R.string.setup_http_warning)) } }
+                else -> null
+            }
         )
 
         Spacer(modifier = Modifier.height(24.dp))

@@ -15,13 +15,28 @@ import javax.inject.Inject
 
 data class SetupUiState(
     val step: SetupStep = SetupStep.SERVER_URL,
+    /** Só o endereço (domínio/porta/caminho); o protocolo fica em [scheme]. */
     val serverUrl: String = "",
+    val scheme: String = SCHEME_HTTPS,
     val token: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
     val serverName: String? = null,
     val serverVersion: String? = null
 )
+
+const val SCHEME_HTTPS = "https://"
+const val SCHEME_HTTP = "http://"
+
+/** Separa "https://dominio" em protocolo + endereço; sem protocolo, assume https. */
+internal fun splitServerUrl(raw: String): Pair<String, String> {
+    val trimmed = raw.trim()
+    return when {
+        trimmed.startsWith(SCHEME_HTTPS, ignoreCase = true) -> SCHEME_HTTPS to trimmed.drop(SCHEME_HTTPS.length)
+        trimmed.startsWith(SCHEME_HTTP, ignoreCase = true) -> SCHEME_HTTP to trimmed.drop(SCHEME_HTTP.length)
+        else -> SCHEME_HTTPS to trimmed
+    }
+}
 
 enum class SetupStep {
     SERVER_URL,
@@ -34,7 +49,11 @@ class SetupViewModel @Inject constructor(
     private val api: OpenMonetisApi
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SetupUiState(serverUrl = BuildConfig.DEFAULT_SERVER_URL))
+    private val _uiState = MutableStateFlow(
+        splitServerUrl(BuildConfig.DEFAULT_SERVER_URL).let { (scheme, address) ->
+            SetupUiState(serverUrl = address, scheme = scheme)
+        }
+    )
     val uiState: StateFlow<SetupUiState> = _uiState.asStateFlow()
 
     // App único: basta o servidor. O login acontece na própria interface web e o
@@ -43,7 +62,19 @@ class SetupViewModel @Inject constructor(
     val isConfigured: StateFlow<Boolean> = _isConfigured.asStateFlow()
 
     fun updateServerUrl(url: String) {
-        _uiState.value = _uiState.value.copy(serverUrl = url, error = null)
+        // Se colarem a URL completa, o protocolo vai para o seletor
+        val hasScheme = url.trim().startsWith(SCHEME_HTTP, ignoreCase = true) ||
+            url.trim().startsWith(SCHEME_HTTPS, ignoreCase = true)
+        _uiState.value = if (hasScheme) {
+            val (scheme, address) = splitServerUrl(url)
+            _uiState.value.copy(serverUrl = address, scheme = scheme, error = null)
+        } else {
+            _uiState.value.copy(serverUrl = url.trim(), error = null)
+        }
+    }
+
+    fun updateScheme(scheme: String) {
+        _uiState.value = _uiState.value.copy(scheme = scheme, error = null)
     }
 
     fun updateToken(token: String) {
@@ -51,7 +82,7 @@ class SetupViewModel @Inject constructor(
     }
 
     fun verifyServerConnection() {
-        val url = _uiState.value.serverUrl.trim()
+        val url = _uiState.value.scheme + _uiState.value.serverUrl.trim().trimEnd('/')
 
         // Validate URL format
         val httpUrl = url.toHttpUrlOrNull()
