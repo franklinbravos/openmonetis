@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Gera ícones PWA, favicon e OG a partir de public/images/logo-mark.svg.
+ * Gera ícones PWA, favicon, OG e do app Android a partir de public/images/logo-mark.svg.
  * Uso: pnpm run icons:generate
+ *      ICONS_ONLY=android pnpm run icons:generate   (só os ícones do app Android)
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -92,7 +93,81 @@ async function writePng(path, buffer) {
 	console.log(`wrote ${path}`);
 }
 
+/** Silhueta branca da marca (ícone monocromático e ícone pequeno de notificação). */
+async function renderMonochromeMark(size, paddingRatio) {
+	const colored = await renderMarkPng(size, { paddingRatio });
+	const alpha = await sharp(colored).ensureAlpha().extractChannel("alpha").toBuffer();
+	return sharp({
+		create: { width: size, height: size, channels: 3, background: "#FFFFFF" },
+	})
+		.joinChannel(alpha, { raw: undefined })
+		.png()
+		.toBuffer();
+}
+
+const ANDROID_DENSITIES = {
+	mdpi: 1,
+	hdpi: 1.5,
+	xhdpi: 2,
+	xxhdpi: 3,
+	xxxhdpi: 4,
+};
+
+/** Ícones do app Android (android/): launcher legado, adaptativo e notificação. */
+async function generateAndroidIcons() {
+	const res = join(root, "android/app/src/main/res");
+	if (!existsSync(res)) return;
+
+	const background = { r: 0, g: 0, b: 0, alpha: 1 };
+
+	for (const [density, scale] of Object.entries(ANDROID_DENSITIES)) {
+		const mipmap = join(res, `mipmap-${density}`);
+		const drawable = join(res, `drawable-${density}`);
+		mkdirSync(mipmap, { recursive: true });
+		mkdirSync(drawable, { recursive: true });
+
+		const legacy = Math.round(48 * scale);
+		const adaptive = Math.round(108 * scale);
+		const notification = Math.round(24 * scale);
+
+		await writePng(
+			join(mipmap, "ic_launcher.png"),
+			await renderMarkPng(legacy, { background, paddingRatio: 0.2 }),
+		);
+		// Área segura do ícone adaptativo: 66dp de 108dp → padding ~0.3
+		await writePng(
+			join(mipmap, "ic_launcher_foreground.png"),
+			await renderMarkPng(adaptive, { paddingRatio: 0.3 }),
+		);
+		await writePng(
+			join(mipmap, "ic_launcher_background.png"),
+			await sharp({
+				create: { width: adaptive, height: adaptive, channels: 4, background },
+			})
+				.png()
+				.toBuffer(),
+		);
+		await writePng(
+			join(mipmap, "ic_launcher_monochrome.png"),
+			await renderMonochromeMark(adaptive, 0.3),
+		);
+		await writePng(
+			join(drawable, "ic_notification_small.png"),
+			await renderMonochromeMark(notification, 0.08),
+		);
+		await writePng(
+			join(drawable, "logo_small.png"),
+			await renderMarkPng(Math.round(32 * scale), { paddingRatio: 0 }),
+		);
+	}
+}
+
 async function main() {
+	if (process.env.ICONS_ONLY === "android") {
+		await generateAndroidIcons();
+		return;
+	}
+
 	const publicImages = join(root, "public/images");
 	const appDir = join(root, "src/app");
 	const appBackground = {
@@ -154,6 +229,8 @@ async function main() {
 
 	const ogImage = await sharp(Buffer.from(ogImageSvg())).png().toBuffer();
 	await writePng(join(publicImages, "og-image.png"), ogImage);
+
+	await generateAndroidIcons();
 }
 
 main().catch((error) => {

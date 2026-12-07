@@ -6,6 +6,9 @@ yarn-error.log*
 pnpm-debug.log*
 .pnpm-store
 
+# App Android (compilado à parte, não entra na imagem do servidor)
+android
+
 # Build do Next.js
 .next
 out
