@@ -15,7 +15,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-blue?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue?style=flat-square&logo=docker)](https://www.docker.com/)
-[![Android Companion](https://img.shields.io/badge/Companion-Android-3DDC84?style=flat-square&logo=android)](https://github.com/felipegcoutinho/openmonetis-companion)
+[![App Android](https://img.shields.io/badge/App-Android-3DDC84?style=flat-square&logo=android)](android/README.md)
 [![License](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-orange?style=flat-square&logo=creative-commons)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-❤️-ea4aaa?style=flat-square&logo=github-sponsors)](https://github.com/sponsors/felipegcoutinho)
 
@@ -37,6 +37,7 @@
 - [Docker](#-docker)
 - [Backup](#-backup)
 - [Storage S3 Compatível](#-storage-s3-compatível)
+- [App Android](#-app-android)
 - [Claude via MCP](#-claude-via-mcp)
 - [Variáveis de Ambiente](#-variáveis-de-ambiente)
 - [Design System](#-design-system)
@@ -94,7 +95,7 @@ A ideia é simples: ter um lugar onde consigo ver todas as minhas contas, cartõ
 
 📅 **Calendário financeiro** — Visualize todos os lançamentos em um calendário mensal.
 
-📲 **OpenMonetis Companion** — App Android que captura notificações bancárias (Nubank, Itaú, Bradesco, Inter, C6 e outros) e envia automaticamente como pré-lançamentos para revisão — sem digitar nada. [Repositório](https://github.com/felipegcoutinho/openmonetis-companion).
+📲 **App Android** — Um app só: abre o OpenMonetis completo, já logado (e-mail ou Google), e captura as notificações dos apps de banco que você escolher, enviando como pré-lançamentos para revisão — sem digitar nada e sem colar token. Veja [App Android](#-app-android).
 
 🧠 **Claude via MCP** — Servidor MCP embutido: conecte o Claude (claude.ai, Desktop ou Code) e consulte ou atualize suas finanças conversando — resumo do mês, lançamentos, faturas, orçamentos, contas, categorias, pessoas, anotações e pré-lançamentos. Veja [Claude via MCP](#-claude-via-mcp).
 
@@ -586,6 +587,24 @@ Após configurado, passe o mouse sobre o avatar de qualquer estabelecimento nos 
 ### Arquitetura
 
 O token **nunca chega ao cliente**. O servidor constrói a URL `https://img.logo.dev/{domain}?token=...` nos endpoints `/api/logo/mapping` e `/api/logo/search`, e o cliente apenas consome a URL pronta. Um Context Provider (`LogoDevProvider`) propaga a flag `enabled` para os componentes que decidem se renderizam o picker.
+
+---
+
+## 📱 App Android
+
+O app Android fica em [`android/`](android/README.md). Ele substitui o PWA no celular e o antigo [OpenMonetis Companion](https://github.com/felipegcoutinho/openmonetis-companion), de onde vem a captura de notificações.
+
+- **Interface completa:** a tela principal é a sua instância carregada num WebView, com upload de anexos (câmera inclusa) e downloads.
+- **Login único:** entre com e-mail/senha ou Google. O Google abre numa Custom Tab e devolve a sessão ao app por deep link, protegido por PKCE. Depois do login, o app cria sozinho o token da inbox (`POST /api/auth/device/provision`), que aparece em **Ajustes → Companion** como "App Android · aparelho".
+- **Captura em segundo plano:** as notificações dos bancos marcados ficam numa fila local e são enviadas para `/api/inbox/batch` quando houver rede. Os itens chegam em **Pré-lançamentos**.
+
+Compilar o APK de debug:
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+Requisitos, instalação, APK assinado e limitações estão no [README do app](android/README.md). O login com Google no app usa o mesmo cliente Web do navegador (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`) e o `APP_SECRET` para assinar o código de retorno.
 
 ---
 

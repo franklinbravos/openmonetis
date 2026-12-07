@@ -9,6 +9,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 Esta versão traz o redesign visual **Índigo Cofre**: nova paleta de tokens, tipografia Instrument Sans + IBM Plex Mono, componente centralizado de valores monetários, marca Moeda (pilha de moedas), entrada somente por login e verificação de tokens na CI.
 
+Ela também junta o OpenMonetis e o Companion num **app Android só**: o mesmo app abre a interface completa, já logado com e-mail ou Google, e captura as notificações dos bancos sem precisar colar token nem instalar um segundo app.
+
+### Adicionado (app Android)
+- **App Android único** em `android/` (pacote `br.com.openmonetis.app`, Android 12+): a tela principal é a interface completa do OpenMonetis num WebView, e as telas nativas do antigo Companion cuidam da captura de notificações (`NotificationListenerService`, fila offline em Room, envio em lote com reenvio pelo WorkManager). Upload de anexos com opção de câmera, downloads para a pasta Downloads (inclusive arquivos gerados no navegador), atalho **Captura** no ícone e deep link `openmonetis://capture`. A versão do app segue o `package.json`. Como compilar e instalar: `android/README.md`.
+- **Login com Google dentro do app:** o Google bloqueia OAuth em WebView, então o app abre `/auth/native/google` numa Custom Tab. O callback `/auth/google/callback` reconhece o `state` do app, não cria sessão no Chrome e devolve um código curto (2 min), assinado com `APP_SECRET` e preso ao challenge PKCE do app, por `intent://` com o pacote explícito. O WebView troca código + verifier em `/auth/native/exchange` por uma sessão própria. Usa o mesmo cliente Web do Google já configurado.
+- **Token da inbox sem colar:** `POST /api/auth/device/provision` cria o token `opm_` do aparelho a partir da sessão web (cookies do WebView), revoga o anterior do mesmo aparelho e exige o header `X-OpenMonetis-App` (bloqueia disparo por outro site). Limite de 10 req/min por usuário. Se o token for revogado, o app mantém as capturas na fila e cria outro na próxima abertura logada.
+- Ajustes → Companion: passo a passo do app único e botão **Abrir captura de notificações**, visível só dentro do app.
+- `pnpm run icons:generate` também gera os ícones do app Android (`ICONS_ONLY=android` para gerar só eles).
+
+### Alterado (app Android)
+- Login com Google: a troca do código e a criação da sessão foram separadas (`exchangeGoogleCodeForProfile`, `ensureAuthUser`, `establishSessionForEmail`), sem mudar o fluxo no navegador.
+- Captura herdada do Companion: o app captura assim que há servidor configurado e só envia quando houver token; a chamada a `/api/auth/device/refresh` (rota inexistente) foi removida; as dependências de QR Code e CameraX, sem uso, saíram.
+
 ### Adicionado (redesign)
 - Tokens **Índigo Cofre** em `globals.css` (`--positive`, `--negative`, `--primary-subtle`, `--chart-1`…`5`).
 - Componente `Money` com variantes semânticas, sinal, seta e modo privacidade.
