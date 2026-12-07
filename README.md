@@ -76,6 +76,8 @@ A ideia é simples: ter um lugar onde consigo ver todas as minhas contas, cartõ
 
 🎯 **Orçamentos** — Defina limites por categoria e acompanhe o progresso.
 
+🏷️ **Tags** — Marque lançamentos de categorias diferentes com um mesmo assunto (uma viagem, uma reforma, um evento) sem mexer na categoria, filtre a lista por tag e veja quanto custou, por categoria e por mês.
+
 🤝 **Empréstimos** — Controle o dinheiro que pegou emprestado com pessoas: entradas vinculadas aos lançamentos, baixas conforme for pagando e saldo devedor por credor.
 
 🔗 **Vínculos entre lançamentos** — Ligue por ID um recebimento ou pagamento às despesas que ele quita (ex.: um Pix de reembolso cobrindo várias compras), com o valor de cada uma.
@@ -613,6 +615,7 @@ O OpenMonetis expõe um servidor [MCP](https://modelcontextprotocol.io) em `/api
 | Cartões e faturas | `create_card`, `update_card`, `delete_card`, `list_invoices`, `get_invoice`, `set_invoice_payment_status`, `update_invoice_payment_date`, `adjust_invoice_total`, `register_invoice_payments` |
 | Categorias | `create_category`, `update_category`, `delete_category`, `set_transaction_category`, `move_category_transactions` |
 | Orçamentos | `list_budgets`, `create_budget`, `update_budget`, `delete_budget`, `copy_budgets_from_previous_month` |
+| Tags | `list_tags`, `get_tag_summary`, `create_tag`, `update_tag`, `delete_tag`, `tag_transactions`, `untag_transactions`, `set_transaction_tags` (e `list_transactions` filtra por `tagIds`/`tagNames`) |
 | Empréstimos | `list_loans`, `create_loan`, `update_loan`, `delete_loan`, `add_loan_entry`, `register_loan_payment`, `remove_loan_movement` |
 | Pessoas | `create_payer`, `update_payer`, `delete_payer` |
 | Anotações | `list_notes`, `create_note`, `update_note`, `archive_note`, `delete_note` |
@@ -810,6 +813,7 @@ openmonetis/
 │   │   ├── categories/            # Categorias e histórico
 │   │   ├── budgets/               # Orçamentos
 │   │   ├── loans/                 # Empréstimos de pessoas e baixas
+│   │   ├── tags/                  # Tags de lançamentos e resumo por tag
 │   │   ├── payers/                # Pagadores e compartilhamento
 │   │   ├── inbox/                 # Pré-lançamentos do Companion
 │   │   ├── insights/              # Análises com IA
