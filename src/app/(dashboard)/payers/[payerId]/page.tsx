@@ -84,6 +84,7 @@ const EMPTY_FILTERS: TransactionSearchFilters = {
 	payerFilters: [],
 	categoryFilters: [],
 	accountCardFilters: [],
+	tagFilters: [],
 	searchFilter: null,
 	settledFilter: null,
 	attachmentFilter: null,

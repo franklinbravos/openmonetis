@@ -32,6 +32,7 @@ const exportTransactionsSchema: z.ZodType<TransactionsExportContext> = z.object(
 			payerFilters: z.array(z.string()),
 			categoryFilters: z.array(z.string()),
 			accountCardFilters: z.array(z.string()),
+			tagFilters: z.array(z.string()).default([]),
 			searchFilter: z.string().nullable(),
 			settledFilter: z.string().nullable(),
 			attachmentFilter: z.string().nullable(),

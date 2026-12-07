@@ -58,6 +58,7 @@ import {
 import { Label } from "@/shared/components/ui/label";
 import { useControlledState } from "@/shared/hooks/use-controlled-state";
 import type { CategoryType } from "@/shared/lib/categories/constants";
+import { setTransactionTagsClient } from "@/shared/lib/tags/api-client";
 import { writeLastTransactionDate } from "@/shared/lib/transaction-last-date";
 import { AttachmentFilePicker } from "../../attachments/attachment-file-picker";
 import { AttachmentSection } from "../../attachments/attachment-section";
@@ -67,6 +68,7 @@ import { CategorySection } from "./category-section";
 import { NoteSection } from "./note-section";
 import { PayerSection } from "./payer-section";
 import { PaymentMethodSection } from "./payment-method-section";
+import { TagSection } from "./tag-section";
 import type {
 	FormState,
 	TransactionDialogProps,
@@ -606,6 +608,7 @@ export function TransactionDialog({
 			cardId: formState.cardId ?? null,
 			categoryId: formState.categoryId ?? null,
 			note: formState.note.trim() || null,
+			tagIds: formState.tagIds,
 			isSettled:
 				formState.paymentMethod === "Cartão de crédito"
 					? null
@@ -687,6 +690,28 @@ export function TransactionDialog({
 					transaction?.splitGroupId &&
 					!transaction?.seriesId,
 			);
+
+			const tagsChanged =
+				mode === "update" &&
+				Boolean(transaction?.id) &&
+				[...formState.tagIds].sort().join(",") !==
+					[...(transaction?.tags?.map((tag) => tag.id) ?? [])].sort().join(",");
+			const delegatesUpdate =
+				(hasSeriesId && onBulkEditRequest && seriesEditScope !== "single") ||
+				(hasSplitPair && onSplitEditRequest);
+			if (tagsChanged && delegatesUpdate && transaction?.id) {
+				// Série e lançamento dividido seguem por outro fluxo: as tags valem
+				// para este lançamento e são gravadas antes.
+				const tagResult = await setTransactionTagsClient(
+					transaction.id,
+					formState.tagIds,
+				);
+				if (!tagResult.success) {
+					setErrorMessage(tagResult.error);
+					toast.error(tagResult.error);
+					return;
+				}
+			}
 
 			if (hasSeriesId && onBulkEditRequest && seriesEditScope !== "single") {
 				const bulkInstallmentCount =
@@ -997,6 +1022,10 @@ export function TransactionDialog({
 							<>
 								<div className="border-t border-border/40 my-3" />
 								<div className="space-y-3">
+									<TagSection
+										formState={formState}
+										onFieldChange={handleFieldChange}
+									/>
 									<NoteSection
 										formState={formState}
 										onFieldChange={handleFieldChange}
@@ -1041,9 +1070,13 @@ export function TransactionDialog({
 										className="text-primary size-4 transition-transform duration-200"
 										aria-hidden
 									/>
-									Anotações e anexos
+									Tags, anotações e anexos
 								</CollapsibleTrigger>
 								<CollapsibleContent className="min-w-0 overflow-hidden space-y-3 pt-3">
+									<TagSection
+										formState={formState}
+										onFieldChange={handleFieldChange}
+									/>
 									<NoteSection
 										formState={formState}
 										onFieldChange={handleFieldChange}

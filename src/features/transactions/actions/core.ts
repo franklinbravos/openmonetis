@@ -370,6 +370,8 @@ const baseFields = z.object({
 	cardId: uuidSchema("Cartão").nullable().optional(),
 	categoryId: uuidSchema("Categoria").nullable().optional(),
 	note: noteSchema,
+	/** Tags do lançamento. Ausente = não mexe; lista vazia = tira todas. */
+	tagIds: z.array(uuidSchema("Tag")).max(10).optional(),
 	installmentCount: z.coerce
 		.number()
 		.int()

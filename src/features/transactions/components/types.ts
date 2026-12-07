@@ -1,3 +1,4 @@
+import type { TagChip } from "@/shared/lib/tags/types";
 export type TransactionItem = {
 	id: string;
 	userId: string;
@@ -42,6 +43,8 @@ export type TransactionItem = {
 	transferToAccountName?: string | null;
 	transferToAccountLogo?: string | null;
 	hasAttachments: boolean;
+	/** Tags de contexto (viagem, reforma…). */
+	tags?: TagChip[];
 	readonly?: boolean;
 	invoicePaymentCardId?: string | null;
 	invoicePaymentPeriod?: string | null;

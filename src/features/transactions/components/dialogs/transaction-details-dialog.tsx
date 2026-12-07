@@ -17,6 +17,7 @@ import {
 } from "@/features/transactions/lib/formatting-helpers";
 import { fetchTransactionByIdClient } from "@/features/transactions/lib/transactions-api-client";
 import { EstablishmentLogo } from "@/shared/components/entity-avatar";
+import { TagBadge } from "@/shared/components/tags/tag-badge";
 import { TransactionTypeBadge } from "@/shared/components/transaction-type-badge";
 import {
 	Avatar,
@@ -488,6 +489,25 @@ export function TransactionDetailsDialog({
 						) : null}
 
 						<TransactionLinksSection transactionId={details.id} />
+
+						{details.tags && details.tags.length > 0 ? (
+							<section className="space-y-2">
+								<h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+									Tags
+								</h3>
+								<div className="flex flex-wrap gap-1.5">
+									{details.tags.map((tag) => (
+										<Link
+											key={tag.id}
+											href={`/tags/${tag.id}`}
+											className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+										>
+											<TagBadge tag={tag} size="md" />
+										</Link>
+									))}
+								</div>
+							</section>
+						) : null}
 
 						{details.note && !isInvoicePayment ? (
 							<section className="space-y-2">

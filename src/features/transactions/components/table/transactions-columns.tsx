@@ -19,6 +19,7 @@ import {
 	EstablishmentLogo,
 } from "@/shared/components/entity-avatar";
 import MoneyValues from "@/shared/components/money-values";
+import { TagBadgeList } from "@/shared/components/tags/tag-badge";
 import { TransactionTypeBadge } from "@/shared/components/transaction-type-badge";
 import {
 	Avatar,
@@ -198,6 +199,7 @@ function buildColumns({
 					hasAttachments,
 					transactionType,
 					categoriaName,
+					tags,
 				} = row.original;
 
 				const installmentBadge =
@@ -378,6 +380,9 @@ function buildColumns({
 							</span>
 							{isInvoicePayment ? (
 								<InvoicePaymentMetaLine item={row.original} compact />
+							) : null}
+							{tags && tags.length > 0 ? (
+								<TagBadgeList tags={tags} className="mt-0.5" />
 							) : null}
 						</span>
 					</span>

@@ -1,11 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { eq, gte, ilike, lte, type SQL } from "drizzle-orm";
+import { eq, gte, ilike, inArray, lte, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { transactions } from "@/db/schema";
 import { resolveTransactionPeriodForMcp } from "@/features/mcp/lib/card-period";
 import {
 	dateField,
 	getMcpFinancialContext,
+	getMcpUserId,
 	idField,
 	periodField,
 	runAction,
@@ -14,6 +15,8 @@ import {
 	toMoney,
 	toolError,
 } from "@/features/mcp/lib/tool-helpers";
+import { setTransactionTagsAction } from "@/features/tags/actions";
+import { resolveTagIdsByNames } from "@/features/tags/lib/resolve-tags";
 import {
 	createMassTransactionsAction,
 	deleteMultipleTransactionsAction,
@@ -51,6 +54,8 @@ import {
 	fetchTransactionsWithRelations,
 } from "@/features/transactions/queries";
 import { ActionError } from "@/shared/lib/actions/action-error";
+import { assertFinancialEditAccess } from "@/shared/lib/payers/financial-access";
+import { fetchTransactionIdsByTagIds } from "@/shared/lib/tags/queries";
 import {
 	getTodayInfo,
 	parseLocalDateString,
@@ -102,6 +107,7 @@ function serializeTransaction(row: TransactionRow) {
 		card: row.card ? { id: row.card.id, name: row.card.name } : null,
 		payer: row.payer ? { id: row.payer.id, name: row.payer.name } : null,
 		note: row.note,
+		tags: (row.tags ?? []).map((tag) => ({ id: tag.id, name: tag.name })),
 		hasAttachments: row.hasAttachments,
 	};
 }
@@ -154,6 +160,13 @@ const updateTransactionShape = {
 	boletoPaymentDate: dateField.nullable().optional(),
 	isSettled: z.boolean().optional(),
 	note: z.string().max(500).nullable().optional(),
+	tagIds: z
+		.array(idField("tag"))
+		.max(10)
+		.optional()
+		.describe(
+			"Substitui as tags do lançamento por estas (lista vazia = sem tags). Para só acrescentar, use tag_transactions.",
+		),
 };
 
 const updateTransactionSchema = z.object(updateTransactionShape);
@@ -161,6 +174,33 @@ type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
 
 /** Edição parcial de um lançamento (mantém o que não foi informado). */
 async function applyTransactionUpdate(input: UpdateTransactionInput) {
+	const { tagIds, ...rest } = input;
+	const hasOtherChanges = Object.entries(rest).some(
+		([key, value]) => key !== "id" && key !== "scope" && value !== undefined,
+	);
+	const result = hasOtherChanges
+		? await applyTransactionFieldsUpdate(rest)
+		: { success: true as const, message: "Lançamento mantido." };
+	if (!result.success || tagIds === undefined || !("message" in result)) {
+		return result;
+	}
+	const tagResult = await setTransactionTagsAction({
+		transactionIds: [input.id],
+		tagIds,
+	});
+	return tagResult.success
+		? {
+				success: true as const,
+				message: hasOtherChanges
+					? `${result.message} Tags atualizadas.`
+					: "Tags atualizadas.",
+			}
+		: tagResult;
+}
+
+async function applyTransactionFieldsUpdate(
+	input: Omit<UpdateTransactionInput, "tagIds">,
+) {
 	const existing = await loadOwnedTransaction(input.id);
 	if (!existing) return { success: false, error: "Lançamento não encontrado." };
 	if (existing.isDivided) {
@@ -284,6 +324,18 @@ export function registerTransactionTools(server: McpServer) {
 					.boolean()
 					.optional()
 					.describe("true = pagos/recebidos; false = em aberto."),
+				tagIds: z
+					.array(idField("tag"))
+					.optional()
+					.describe("Filtra por tags (IDs de list_tags)."),
+				tagNames: z
+					.array(z.string().trim().min(1))
+					.optional()
+					.describe("Filtra por tags pelo nome (sem diferenciar maiúsculas)."),
+				tagMatch: z
+					.enum(["any", "all"])
+					.default("any")
+					.describe("any = tem qualquer uma das tags; all = tem todas."),
 				page: z.number().int().min(1).default(1),
 				pageSize: z.number().int().min(1).max(200).default(50),
 			},
@@ -336,6 +388,22 @@ export function registerTransactionTools(server: McpServer) {
 				if (input.cardId) filters.push(eq(transactions.cardId, input.cardId));
 				if (input.isSettled !== undefined)
 					filters.push(eq(transactions.isSettled, input.isSettled));
+				if (input.tagIds?.length || input.tagNames?.length) {
+					const byName = input.tagNames?.length
+						? await resolveTagIdsByNames(dataOwnerUserId, input.tagNames, false)
+						: { ids: [] };
+					const tagIds = [...new Set([...(input.tagIds ?? []), ...byName.ids])];
+					const taggedIds = tagIds.length
+						? await fetchTransactionIdsByTagIds(
+								dataOwnerUserId,
+								tagIds,
+								input.tagMatch,
+							)
+						: [];
+					filters.push(
+						taggedIds.length ? inArray(transactions.id, taggedIds) : sql`false`,
+					);
+				}
 
 				const result = await fetchTransactionsPage(filters, {
 					page: input.page,
@@ -456,11 +524,29 @@ export function registerTransactionTools(server: McpServer) {
 					.describe("Já foi pago/recebido? Ignorado para cartão de crédito."),
 				note: z.string().max(500).optional(),
 				splitShares: splitSharesField,
+				tagIds: z
+					.array(idField("tag"))
+					.max(10)
+					.optional()
+					.describe("Tags do lançamento (IDs de list_tags)."),
+				tagNames: z
+					.array(z.string().trim().min(1).max(40))
+					.max(10)
+					.optional()
+					.describe(
+						'Tags pelo nome; as que não existem são criadas (ex.: "Viagem Fortaleza").',
+					),
 			},
 		},
-		(input) =>
+		({ tagNames, ...input }) =>
 			runAction(async () => {
-				const { adminPayerId } = await getMcpFinancialContext();
+				const { adminPayerId, dataOwnerUserId } =
+					await getMcpFinancialContext();
+				if (tagNames?.length) await assertFinancialEditAccess(getMcpUserId());
+				const byName = tagNames?.length
+					? await resolveTagIdsByNames(dataOwnerUserId, tagNames, true)
+					: { ids: [] };
+				const tagIds = [...new Set([...(input.tagIds ?? []), ...byName.ids])];
 				const isSplit = Boolean(
 					input.splitShares && input.splitShares.length >= 2,
 				);
@@ -476,6 +562,7 @@ export function registerTransactionTools(server: McpServer) {
 					}),
 					payerId: input.payerId ?? adminPayerId,
 					note: input.note ?? null,
+					tagIds: tagIds.length ? tagIds : undefined,
 					isSplit,
 				});
 			}),

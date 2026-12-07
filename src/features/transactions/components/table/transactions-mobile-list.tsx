@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { CategoryIcon } from "@/features/categories/components/category-icon";
 import { EstablishmentLogo } from "@/shared/components/entity-avatar";
 import MoneyValues from "@/shared/components/money-values";
+import { TagBadgeList } from "@/shared/components/tags/tag-badge";
 import {
 	Avatar,
 	AvatarFallback,
@@ -470,6 +471,7 @@ function TransactionMobileCard({
 								<RiAttachment2 className="size-3.5" aria-hidden />
 							</IconBadge>
 						) : null}
+						<TagBadgeList tags={item.tags} />
 					</div>
 				</div>
 			</div>

@@ -7,6 +7,7 @@ type TransactionExportFilters = {
 	payerFilters: string[];
 	categoryFilters: string[];
 	accountCardFilters: string[];
+	tagFilters: string[];
 	searchFilter: string | null;
 	settledFilter: string | null;
 	attachmentFilter: string | null;

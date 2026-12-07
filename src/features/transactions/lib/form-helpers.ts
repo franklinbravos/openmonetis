@@ -268,6 +268,8 @@ export type TransactionFormState = {
 	dueDate: string;
 	boletoPaymentDate: string;
 	note: string;
+	/** IDs das tags do lançamento. */
+	tagIds: string[];
 	isSettled: boolean | null;
 };
 
@@ -403,6 +405,7 @@ export function buildTransactionInitialState(
 		dueDate: resolvedDueDate,
 		boletoPaymentDate,
 		note: transaction?.note ?? "",
+		tagIds: transaction?.tags?.map((tag) => tag.id) ?? [],
 		isSettled:
 			paymentMethod === "Cartão de crédito"
 				? null

@@ -50,6 +50,7 @@ import {
 } from "@/features/transactions/lib/page-helpers";
 import { MonthToolbarPortal } from "@/shared/components/month-picker/month-toolbar-portal";
 import { useResolvedMonthToolbarSlot } from "@/shared/components/month-picker/month-toolbar-slot-context";
+import { TagBadge } from "@/shared/components/tags/tag-badge";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -95,6 +96,8 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "@/shared/components/ui/toggle-group";
+import { useTagOptions } from "@/shared/hooks/use-tag-options";
+import { TAG_FILTER_PARAM } from "@/shared/lib/tags/types";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDateOnly } from "@/shared/utils/date";
 import { slugify } from "@/shared/utils/string";
@@ -554,6 +557,18 @@ export function TransactionsFilters({
 		});
 	};
 
+	const { tags: tagList } = useTagOptions(!hideAdvancedFilters);
+	const tagMultiOptions = useMemo<MultiOption[]>(
+		() =>
+			tagList.map((tag) => ({
+				value: tag.id,
+				label: tag.name,
+				group: tag.archived ? "Arquivadas" : "",
+				render: <TagBadge tag={tag} size="md" />,
+			})),
+		[tagList],
+	);
+
 	const conditionOptions = useMemo<MultiOption[]>(
 		() =>
 			TRANSACTION_CONDITIONS.map((value) => ({
@@ -682,6 +697,7 @@ export function TransactionsFilters({
 		searchParams.getAll("payer").length > 0,
 		searchParams.getAll("category").length > 0,
 		searchParams.getAll("accountCard").length > 0,
+		searchParams.getAll(TAG_FILTER_PARAM).length > 0,
 		Boolean(searchParams.get("settled")),
 		Boolean(searchParams.get("hasAttachment")),
 		Boolean(searchParams.get("isDivided")),
@@ -778,6 +794,7 @@ export function TransactionsFilters({
 	addMultiValueChips("payer", "Pessoa", payerMultiOptions);
 	addMultiValueChips("category", "Categoria", categoryMultiOptions);
 	addMultiValueChips("accountCard", "Conta/cartão", accountCardMultiOptions);
+	addMultiValueChips(TAG_FILTER_PARAM, "Tag", tagMultiOptions);
 
 	const settledValue = searchParams.get("settled");
 	if (settledValue) {
@@ -1212,6 +1229,26 @@ export function TransactionsFilters({
 												groupOrder={["Despesas", "Receitas", "Outras"]}
 											/>
 										</div>
+
+										{tagMultiOptions.length > 0 ? (
+											<div className="space-y-1.5">
+												<label className="text-xs font-medium text-muted-foreground">
+													Tags
+												</label>
+												<MultiSelectFilter
+													placeholder="Todas"
+													options={tagMultiOptions}
+													selected={getParamValues(TAG_FILTER_PARAM)}
+													onChange={(values) =>
+														handleMultiFilterChange(TAG_FILTER_PARAM, values)
+													}
+													disabled={isPending}
+													searchable
+													searchPlaceholder="Buscar tag..."
+													groupOrder={["", "Arquivadas"]}
+												/>
+											</div>
+										) : null}
 
 										<div className="space-y-1.5">
 											<label className="text-xs font-medium text-muted-foreground">

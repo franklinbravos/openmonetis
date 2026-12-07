@@ -34,6 +34,8 @@ import { db } from "@/shared/lib/db";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { getAdminPayerId } from "@/shared/lib/payers/get-admin-id";
 import { callRpc } from "@/shared/lib/supabase/rpc";
+import { fetchTagsByTransactionIds } from "@/shared/lib/tags/queries";
+import type { TagChip } from "@/shared/lib/tags/types";
 import { enrichTransactionsWithTransferPeers } from "@/shared/lib/transfers/enrich-transfer-peers";
 import {
 	addMonthsToPeriod,
@@ -189,6 +191,30 @@ async function enrichMissingTransactionRelations(
 	}));
 }
 
+/** Acrescenta as tags de cada lançamento (agrupando por dono dos dados). */
+async function attachTransactionTags<
+	T extends { id: string; userId: string | null },
+>(rows: T[]): Promise<Array<T & { tags: TagChip[] }>> {
+	if (rows.length === 0) return [];
+	const idsByOwner = new Map<string, string[]>();
+	for (const row of rows) {
+		if (!row.userId) continue;
+		const list = idsByOwner.get(row.userId) ?? [];
+		list.push(row.id);
+		idsByOwner.set(row.userId, list);
+	}
+	const tagsById = new Map<string, TagChip[]>();
+	for (const [ownerUserId, ids] of idsByOwner) {
+		for (const [id, list] of await fetchTagsByTransactionIds(
+			ownerUserId,
+			ids,
+		)) {
+			tagsById.set(id, list);
+		}
+	}
+	return rows.map((row) => ({ ...row, tags: tagsById.get(row.id) ?? [] }));
+}
+
 async function selectTransactionsWithRelations({
 	filters,
 	extraFilters = [],
@@ -234,7 +260,9 @@ async function selectTransactionsWithRelations({
 		mapTransactionRows(transactionRows),
 	);
 
-	return enrichTransactionsWithTransferPeers(mappedRows);
+	return attachTransactionTags(
+		await enrichTransactionsWithTransferPeers(mappedRows),
+	);
 }
 
 export async function fetchTransactionFilterSources(userId: string) {

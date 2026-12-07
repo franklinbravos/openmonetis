@@ -6,6 +6,7 @@ import { registerDocumentTools } from "@/features/mcp/tools/document-tools";
 import { registerLoanTools } from "@/features/mcp/tools/loan-tools";
 import { registerPlanningTools } from "@/features/mcp/tools/planning-tools";
 import { registerReconciliationTools } from "@/features/mcp/tools/reconciliation-tools";
+import { registerTagTools } from "@/features/mcp/tools/tag-tools";
 import { registerTransactionTools } from "@/features/mcp/tools/transaction-tools";
 
 const SERVER_INSTRUCTIONS = `OpenMonetis — finanças pessoais/familiares (BRL).
@@ -19,6 +20,7 @@ const SERVER_INSTRUCTIONS = `OpenMonetis — finanças pessoais/familiares (BRL)
 - Em extrato: Pix para contas próprias e aplicações/resgates são transferências (transfer_between_accounts); pagamentos de fatura vão por set_invoice_payment_status/register_invoice_payments.
 - Reembolsos e pagamentos que quitam outros lançamentos (Pix de alguém devolvendo uma compra, um Pix que cobre várias despesas): link_transactions com o recebimento como origem e as despesas como destinos, com o valor de cada uma. Não registre esse vínculo só em texto na anotação.
 - Nome do extrato diferente do nome no app (o banco escreve a razão social ou o pagador): mantenha o nome amigável no lançamento e grave o texto do banco com save_statement_aliases — a importação passa a trazer a linha com o nome do app e a casar pelo nome. Não renomeie o lançamento com o texto do banco.
+- Tags: agrupam lançamentos de categorias diferentes num mesmo assunto (viagem, reforma, evento) sem mudar a categoria. list_tags → tag_transactions (por nome cria a tag que falta) → get_tag_summary para dizer quanto custou. list_transactions filtra por tagIds/tagNames e devolve as tags de cada lançamento.
 - Empréstimos de pessoas: list_loans → create_loan vinculando os lançamentos em "Empréstimo" → register_loan_payment para cada pagamento de volta (vincule o lançamento do extrato quando existir).`;
 
 /**
@@ -65,6 +67,7 @@ export function createOpenMonetisMcpServer(
 	registerDocumentTools(server);
 	registerReconciliationTools(server);
 	registerLoanTools(server);
+	registerTagTools(server);
 	registerPrompts(server);
 
 	return server;

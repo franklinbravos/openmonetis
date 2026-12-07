@@ -17,6 +17,11 @@ import {
 	buildEntriesByPayer,
 	sendPayerAutoEmails,
 } from "@/shared/lib/payers/notifications";
+import {
+	addTagsToTransactions,
+	assertOwnedTagIds,
+	replaceTransactionTags,
+} from "@/shared/lib/tags/mutations";
 import type { ActionResult } from "@/shared/lib/types/actions";
 import { formatDecimalForDbRequired } from "@/shared/utils/currency";
 import {
@@ -171,6 +176,15 @@ export async function createTransactionAction(
 			.insert(transactions)
 			.values(records)
 			.returning({ id: transactions.id });
+
+		if (data.tagIds?.length && inserted.length > 0) {
+			const tagIds = await assertOwnedTagIds(dataOwnerUserId, data.tagIds);
+			await addTagsToTransactions(
+				dataOwnerUserId,
+				inserted.map((r) => r.id),
+				tagIds,
+			);
+		}
 
 		if (data.importFromTransactionId && inserted.length > 0) {
 			await copyAttachmentsForImport({
@@ -380,6 +394,11 @@ export async function updateTransactionAction(
 					eq(transactions.userId, dataOwnerUserId),
 				),
 			);
+
+		if (data.tagIds !== undefined) {
+			const tagIds = await assertOwnedTagIds(dataOwnerUserId, data.tagIds);
+			await replaceTransactionTags(dataOwnerUserId, [data.id], tagIds);
+		}
 
 		if (isInitialBalanceTransaction(existing) && existing.accountId) {
 			const updatedInitialBalance = formatDecimalForDbRequired(

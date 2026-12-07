@@ -46,6 +46,8 @@ import {
 } from "@/shared/lib/payers/constants";
 import { getFinancialDataOwnerId } from "@/shared/lib/payers/financial-context";
 import { callRpc } from "@/shared/lib/supabase/rpc";
+import { fetchTransactionIdsByTagIds } from "@/shared/lib/tags/queries";
+import { TAG_FILTER_PARAM, type TagChip } from "@/shared/lib/tags/types";
 import { parseLocalDateString, toDateOnlyString } from "@/shared/utils/date";
 import { getPeriodPurchaseDateBounds } from "@/shared/utils/period";
 import { slugify } from "@/shared/utils/string";
@@ -69,6 +71,8 @@ export type TransactionSearchFilters = {
 	payerFilters: string[];
 	categoryFilters: string[];
 	accountCardFilters: string[];
+	/** IDs de tag (qualquer uma delas). */
+	tagFilters: string[];
 	searchFilter: string | null;
 	settledFilter: string | null;
 	attachmentFilter: string | null;
@@ -193,6 +197,9 @@ export const extractTransactionSearchFilters = (
 	payerFilters: getMultiParam(params, "payer"),
 	categoryFilters: getMultiParam(params, "category"),
 	accountCardFilters: getMultiParam(params, "accountCard"),
+	tagFilters: getMultiParam(params, TAG_FILTER_PARAM).filter((value) =>
+		/^[0-9a-f-]{36}$/i.test(value),
+	),
 	searchFilter: getSingleParam(params, "q"),
 	settledFilter: getSingleParam(params, "settled"),
 	attachmentFilter: getSingleParam(params, "hasAttachment"),
@@ -623,6 +630,18 @@ export const buildTransactionWhere = async ({
 		}
 	}
 
+	if (filters.tagFilters.length > 0) {
+		const taggedIds = await fetchTransactionIdsByTagIds(
+			dataOwnerUserId,
+			filters.tagFilters,
+		);
+		if (taggedIds.length === 0) {
+			where.push(sql`false`);
+		} else {
+			where.push(inArray(transactions.id, taggedIds));
+		}
+	}
+
 	return where;
 };
 
@@ -632,6 +651,7 @@ type TransactionRowWithRelations = Partial<typeof transactions.$inferSelect> & {
 	card?: CardRow | null;
 	category?: CategoryRow | null;
 	hasAttachments?: boolean;
+	tags?: TagChip[];
 	transferFromAccountId?: string | null;
 	transferFromAccountName?: string | null;
 	transferFromAccountLogo?: string | null;
@@ -730,6 +750,7 @@ export const mapTransactionsData = (
 			transferToAccountName: item.transferToAccountName ?? null,
 			transferToAccountLogo: item.transferToAccountLogo ?? null,
 			hasAttachments: item.hasAttachments ?? false,
+			tags: item.tags ?? [],
 			readonly:
 				Boolean(item.note?.startsWith(ACCOUNT_AUTO_INVOICE_NOTE_PREFIX)) ||
 				(item.note === INITIAL_BALANCE_NOTE &&

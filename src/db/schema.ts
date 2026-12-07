@@ -1130,6 +1130,62 @@ export const transactionLinks = pgTable(
 	}),
 );
 
+// ===================== TAGS =====================
+
+/**
+ * Tag de contexto (viagem, reforma, evento). A categoria diz o que foi o gasto;
+ * a tag diz em que contexto ele aconteceu. Um lançamento tem N tags.
+ */
+export const tags = pgTable(
+	"tags",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("nome").notNull(),
+		color: text("cor"),
+		note: text("anotacao"),
+		archived: boolean("arquivada").notNull().default(false),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+		updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		userIdIdx: index("tags_user_id_idx").on(table.userId),
+		userNameKey: uniqueIndex("tags_user_nome_key").on(
+			table.userId,
+			sql`lower(btrim(${table.name}))`,
+		),
+	}),
+);
+
+export const transactionTags = pgTable(
+	"lancamento_tags",
+	{
+		transactionId: uuid("lancamento_id")
+			.notNull()
+			.references(() => transactions.id, { onDelete: "cascade" }),
+		tagId: uuid("tag_id")
+			.notNull()
+			.references(() => tags.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		pk: primaryKey({ columns: [table.transactionId, table.tagId] }),
+		tagIdx: index("lancamento_tags_tag_id_idx").on(table.tagId),
+		userIdx: index("lancamento_tags_user_id_idx").on(table.userId),
+	}),
+);
+
 // ===================== ATTACHMENTS =====================
 
 export const attachments = pgTable(

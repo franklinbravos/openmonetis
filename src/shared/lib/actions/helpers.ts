@@ -54,6 +54,7 @@ const revalidateConfig = {
 	inbox: ["/inbox", "/transactions", "/dashboard"],
 	attachments: ["/attachments"],
 	loans: ["/loans", "/transactions", "/accounts"],
+	tags: ["/tags", "/transactions"],
 } as const;
 
 /** Entities whose mutations should invalidate the dashboard cache */

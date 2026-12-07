@@ -10,6 +10,7 @@ import {
 	RiFileSearchLine,
 	RiGroupLine,
 	RiHandCoinLine,
+	RiHashtag,
 	RiPriceTag3Line,
 	RiSecurePaymentLine,
 	RiSparklingLine,
@@ -131,6 +132,13 @@ export const NAV_SECTIONS: NavSection[] = [
 				label: "Categorias",
 				description: "Agrupe seus lançamentos",
 				icon: <RiPriceTag3Line className="size-4" />,
+				iconClass: "text-primary",
+			},
+			{
+				href: "/tags",
+				label: "Tags",
+				description: "Marque gastos de um mesmo assunto",
+				icon: <RiHashtag className="size-4" />,
 				iconClass: "text-primary",
 			},
 			{
