@@ -18,7 +18,21 @@ import {
 } from "@/shared/lib/payers/notifications";
 import type { ActionResult } from "@/shared/lib/types/actions";
 import { addMonthsToDate, parseLocalDateString } from "@/shared/utils/date";
-import { addMonthsToPeriod, parsePeriod } from "@/shared/utils/period";
+import {
+	addMonthsToPeriod,
+	comparePeriods,
+	getPreviousPeriod,
+	parsePeriod,
+} from "@/shared/utils/period";
+import {
+	buildTemplateFromTransaction,
+	deleteRecurringSeriesState,
+	isOpenRecurrence,
+	loadRecurringSeriesState,
+	setRecurringSeriesEndPeriod,
+	setRecurringSeriesTemplate,
+	syncOpenRecurrencesAfterDelete,
+} from "../lib/recurring-series";
 import { cleanupAttachmentsAfterTransactionDelete } from "./attachments";
 import {
 	centsToDecimalString,
@@ -63,6 +77,55 @@ const isProtectedTransaction = (
 	Boolean(record.note?.startsWith(ACCOUNT_AUTO_INVOICE_NOTE_PREFIX)) ||
 	isInitialBalanceTransaction(record);
 
+/**
+ * Mantém o gerador de recorrências sem fim coerente com a exclusão:
+ * - current/period: o mês vira exceção (não é recriado);
+ * - future: a série passa a terminar no mês anterior;
+ * - all: o estado da série é apagado junto.
+ */
+async function syncRecurrenceAfterScopedDelete(
+	dataOwnerUserId: string,
+	existing: {
+		seriesId: string | null;
+		period: string;
+		condition: string;
+		recurrenceCount: number | null;
+	},
+	scope: DeleteBulkInput["scope"],
+	deletedRows: Parameters<typeof syncOpenRecurrencesAfterDelete>[1],
+) {
+	if (!isOpenRecurrence(existing)) return;
+
+	if (scope === "current" || scope === "period") {
+		await syncOpenRecurrencesAfterDelete(dataOwnerUserId, deletedRows);
+		return;
+	}
+
+	const [remaining] = await db
+		.select({ count: sql<number>`count(*)::int` })
+		.from(transactions)
+		.where(
+			and(
+				eq(transactions.userId, dataOwnerUserId),
+				eq(transactions.seriesId, existing.seriesId),
+			),
+		);
+
+	if (scope === "all" || !remaining || remaining.count === 0) {
+		await deleteRecurringSeriesState(dataOwnerUserId, existing.seriesId);
+		return;
+	}
+
+	const newEnd = getPreviousPeriod(existing.period);
+	const state = (
+		await loadRecurringSeriesState(dataOwnerUserId, [existing.seriesId])
+	).get(existing.seriesId);
+	if (state?.endPeriod && comparePeriods(state.endPeriod, newEnd) <= 0) {
+		return;
+	}
+	await setRecurringSeriesEndPeriod(dataOwnerUserId, existing.seriesId, newEnd);
+}
+
 export async function deleteTransactionBulkAction(
 	input: DeleteBulkInput,
 ): Promise<ActionResult> {
@@ -78,6 +141,7 @@ export async function deleteTransactionBulkAction(
 				seriesId: true,
 				period: true,
 				condition: true,
+				recurrenceCount: true,
 				transactionType: true,
 				paymentMethod: true,
 				note: true,
@@ -132,7 +196,14 @@ export async function deleteTransactionBulkAction(
 		}
 
 		const targetRows = await db
-			.select({ id: transactions.id })
+			.select({
+				id: transactions.id,
+				seriesId: transactions.seriesId,
+				period: transactions.period,
+				payerId: transactions.payerId,
+				condition: transactions.condition,
+				recurrenceCount: transactions.recurrenceCount,
+			})
 			.from(transactions)
 			.where(and(scopeFilter, eq(transactions.userId, dataOwnerUserId)));
 
@@ -165,11 +236,55 @@ export async function deleteTransactionBulkAction(
 			dataOwnerUserId,
 		);
 
+		await syncRecurrenceAfterScopedDelete(
+			dataOwnerUserId,
+			existing,
+			data.scope,
+			targetRows,
+		);
+
 		revalidate(user.id);
 		return { success: true, message: successMessage };
 	} catch (error) {
 		return handleActionError(error);
 	}
+}
+
+/**
+ * Recorrência sem fim editada "daqui para frente" (ou inteira): grava o
+ * lançamento editado como modelo da série, para que os meses gerados depois
+ * venham com os valores novos (valor, conta, cartão, categoria, nome,
+ * anotação e dia; a forma de pagamento acompanha a do lançamento editado).
+ */
+async function refreshRecurringTemplate(
+	dataOwnerUserId: string,
+	existing: {
+		seriesId: string | null;
+		condition: string;
+		recurrenceCount: number | null;
+		payerId: string | null;
+	},
+	editedId: string,
+) {
+	if (!isOpenRecurrence(existing)) return;
+
+	const edited = await db.query.transactions.findFirst({
+		where: and(
+			eq(transactions.id, editedId),
+			eq(transactions.userId, dataOwnerUserId),
+		),
+	});
+	if (!edited) return;
+
+	await setRecurringSeriesTemplate(
+		dataOwnerUserId,
+		existing.seriesId,
+		existing.payerId,
+		{
+			...buildTemplateFromTransaction(edited),
+			payerId: edited.payerId,
+		},
+	);
 }
 
 export async function updateTransactionBulkAction(
@@ -203,6 +318,7 @@ export async function updateTransactionBulkAction(
 				payerId: true,
 				cardId: true,
 				note: true,
+				recurrenceCount: true,
 			},
 			where: and(
 				eq(transactions.id, data.id),
@@ -545,6 +661,8 @@ export async function updateTransactionBulkAction(
 				})),
 			);
 
+			await refreshRecurringTemplate(dataOwnerUserId, existing, data.id);
+
 			revalidate(user.id);
 			return {
 				success: true,
@@ -579,6 +697,8 @@ export async function updateTransactionBulkAction(
 					period: item.period,
 				})),
 			);
+
+			await refreshRecurringTemplate(dataOwnerUserId, existing, data.id);
 
 			revalidate(user.id);
 			return {
@@ -789,6 +909,8 @@ export async function deleteMultipleTransactionsAction(
 				purchaseDate: true,
 				period: true,
 				note: true,
+				seriesId: true,
+				recurrenceCount: true,
 			},
 			where: and(
 				inArray(transactions.id, data.ids),
@@ -829,6 +951,8 @@ export async function deleteMultipleTransactionsAction(
 			linkedAttachments,
 			dataOwnerUserId,
 		);
+
+		await syncOpenRecurrencesAfterDelete(dataOwnerUserId, existing);
 
 		const notificationData = existing
 			.filter(

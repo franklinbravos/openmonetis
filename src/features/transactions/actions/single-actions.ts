@@ -30,6 +30,7 @@ import {
 } from "@/shared/utils/date";
 import { detectInstallmentFromName } from "@/shared/utils/installment-detection";
 import { copyAttachmentsForImport } from "../lib/attachment-copy";
+import { syncOpenRecurrencesAfterDelete } from "../lib/recurring-series";
 import { cleanupAttachmentsAfterTransactionDelete } from "./attachments";
 import {
 	buildShares,
@@ -444,6 +445,8 @@ export async function deleteTransactionAction(
 				period: true,
 				note: true,
 				categoryId: true,
+				seriesId: true,
+				recurrenceCount: true,
 			},
 			where: and(
 				eq(transactions.id, data.id),
@@ -453,6 +456,8 @@ export async function deleteTransactionAction(
 			| {
 					id: string;
 					name: string | null;
+					seriesId: string | null;
+					recurrenceCount: number | null;
 					payerId: string | null;
 					amount: string | null;
 					transactionType: string;
@@ -505,6 +510,9 @@ export async function deleteTransactionAction(
 			linkedAttachments,
 			dataOwnerUserId,
 		);
+
+		// Recorrência sem fim: o mês excluído vira exceção e não é recriado.
+		await syncOpenRecurrencesAfterDelete(dataOwnerUserId, [existing]);
 
 		if (existing.payerId) {
 			const notificationEntries = buildEntriesByPayer([

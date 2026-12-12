@@ -1130,6 +1130,65 @@ export const transactionLinks = pgTable(
 	}),
 );
 
+// ===================== RECURRING SERIES =====================
+
+/**
+ * Modelo de uma recorrência a partir de um mês, por pessoa. Gravado quando a
+ * série é editada "daqui para frente": os meses gerados depois disso usam estes
+ * valores em vez dos do primeiro lançamento da série.
+ */
+export type RecurringSeriesTemplate = {
+	fromPeriod: string;
+	name: string;
+	amount: string;
+	transactionType: string;
+	paymentMethod: string;
+	accountId: string | null;
+	cardId: string | null;
+	categoryId: string | null;
+	note: string | null;
+	purchaseDate: string | null;
+	dueDate: string | null;
+	/** Pessoa dos meses gerados, quando a edição trocou a pessoa. */
+	payerId?: string | null;
+};
+
+/**
+ * Estado de uma série recorrente (lançamentos com o mesmo `series_id`). A série
+ * continua sendo o conjunto de lançamentos; esta tabela guarda só o que o
+ * gerador de recorrências precisa saber além deles: até quando gerar, quais
+ * meses foram excluídos de propósito e o modelo vigente.
+ */
+export const recurringSeries = pgTable(
+	"series_recorrentes",
+	{
+		seriesId: uuid("series_id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** Último mês (YYYY-MM) que pertence à série; null = sem fim. */
+		endPeriod: text("periodo_final"),
+		/** Exceções: "YYYY-MM" (mês inteiro) ou "YYYY-MM:<pessoa>" (só a parte de uma pessoa). */
+		skippedPeriods: jsonb("periodos_pulados")
+			.$type<string[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		/** Modelo por pessoa (chave: payerId ou "-"). */
+		templates: jsonb("modelo").$type<Record<string, RecurringSeriesTemplate>>(),
+		createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+		updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => ({
+		userIdIdx: index("series_recorrentes_user_id_idx").on(table.userId),
+	}),
+);
+
+export type RecurringSeries = typeof recurringSeries.$inferSelect;
+
 // ===================== TAGS =====================
 
 /**

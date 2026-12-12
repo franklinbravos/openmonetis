@@ -27,6 +27,10 @@ import {
 	linkTransactionsAction,
 	unlinkTransactionsAction,
 } from "@/features/transactions/actions/link-actions";
+import {
+	endRecurringSeriesAction,
+	listRecurringSeriesAction,
+} from "@/features/transactions/actions/recurring-series";
 import { refundTransactionAction } from "@/features/transactions/actions/refund-action";
 import {
 	convertTransactionToInstallmentAction,
@@ -651,7 +655,7 @@ export function registerTransactionTools(server: McpServer) {
 		{
 			title: "Editar lançamento",
 			description:
-				"Edita um lançamento. Informe só os campos que mudam; os demais são mantidos. Em séries (parcelado/recorrente) use `scope` para aplicar aos próximos ou à série inteira. Lançamentos divididos entre pessoas devem ser editados no app. Para vários de uma vez, use update_transactions.",
+				"Edita um lançamento. Informe só os campos que mudam; os demais são mantidos. Em séries (parcelado/recorrente) use `scope` para aplicar aos próximos ou à série inteira; em recorrência sem fim, scope=future/all também atualiza o modelo da série, e os meses gerados depois vêm com os valores novos. Lançamentos divididos entre pessoas devem ser editados no app. Para vários de uma vez, use update_transactions.",
 			inputSchema: updateTransactionShape,
 		},
 		(input) => runAction(() => applyTransactionUpdate(input)),
@@ -703,7 +707,7 @@ export function registerTransactionTools(server: McpServer) {
 		{
 			title: "Excluir lançamento",
 			description:
-				"Exclui um lançamento. Em séries, `scope` define se remove só este, os próximos ou a série inteira. Irreversível — confirme com o usuário antes.",
+				"Exclui um lançamento. Em séries, `scope` define se remove só este, os próximos ou a série inteira. Em recorrência sem fim, scope=current exclui só aquele mês (ele não volta a ser gerado) e scope=future encerra a série no mês anterior — para encerrar mantendo os pagos, prefira end_recurring_series. Irreversível — confirme com o usuário antes.",
 			inputSchema: { id: idField("lançamento"), scope: scopeField },
 			annotations: { destructiveHint: true },
 		},
@@ -720,6 +724,44 @@ export function registerTransactionTools(server: McpServer) {
 				}
 				return deleteTransactionAction({ id: input.id });
 			}),
+	);
+
+	server.registerTool(
+		"end_recurring_series",
+		{
+			title: "Encerrar série recorrente",
+			description:
+				"Encerra uma série recorrente (assinatura cancelada, conta que deixou de existir). Grava o último mês da série, para que nenhum lançamento seja gerado depois dele, e exclui só os lançamentos NÃO pagos posteriores; os pagos ficam como histórico. Sem lastPeriod, o mês atual já fica sem lançamento (último mês = mês anterior). Exclui lançamentos — confirme com o usuário antes. Para remover só um mês, use delete_transaction com scope=current.",
+			inputSchema: {
+				id: idField("série").describe(
+					"seriesId da série ou id de qualquer lançamento dela.",
+				),
+				lastPeriod: periodField
+					.optional()
+					.describe(
+						"Último mês (YYYY-MM) que ainda pertence à série. Vazio = encerra a partir do mês atual.",
+					),
+			},
+			annotations: { destructiveHint: true },
+		},
+		(input) => runAction(() => endRecurringSeriesAction(input)),
+	);
+
+	server.registerTool(
+		"list_recurring_series",
+		{
+			title: "Listar séries recorrentes",
+			description:
+				"Lista as séries recorrentes com o modelo vigente (valor, conta, cartão, categoria, forma de pagamento e dia usados nos próximos meses), status (ativa/encerrada), primeiro e último mês, meses pulados e quantos lançamentos já foram pagos. IDs de conta/cartão/categoria batem com get_reference_data.",
+			inputSchema: {
+				status: z
+					.enum(["active", "ended", "all"])
+					.default("all")
+					.describe("active = ativas; ended = encerradas; all = todas."),
+			},
+			annotations: { readOnlyHint: true },
+		},
+		(input) => runRead(() => listRecurringSeriesAction(input)),
 	);
 
 	server.registerTool(

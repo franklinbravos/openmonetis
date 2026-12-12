@@ -1,15 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import type { RecurringSeriesTemplate } from "@/db/schema";
 import { transactions } from "@/db/schema";
 import { db } from "@/shared/lib/db";
-import { addMonthsToDate } from "@/shared/utils/date";
+import { addMonthsToDate, parseLocalDateString } from "@/shared/utils/date";
 import {
 	buildPeriodRange,
 	comparePeriods,
 	parsePeriod,
 } from "@/shared/utils/period";
-
-const CONDITION_RECURRING = "Recorrente";
+import {
+	CONDITION_RECURRING,
+	isPeriodSkipped,
+	loadRecurringSeriesState,
+	recurringPayerKey,
+} from "./recurring-series";
 
 /** Evita materializar a mesma série em paralelo no mesmo processo. */
 const materializeSeriesLocks = new Map<string, Promise<void>>();
@@ -72,6 +77,10 @@ export function buildOpenRecurrenceRowsToInsert(params: {
 	anchorTemplates: RecurrenceTemplate[];
 	existingAtPeriod: RecurrenceTemplate[];
 	isSplitSeries: boolean;
+	/** Exceções da série ("YYYY-MM" ou "YYYY-MM:<pessoa>"). */
+	skippedPeriods?: readonly string[];
+	/** Modelo vigente por pessoa (gravado em edições "daqui para frente"). */
+	templateOverrides?: Record<string, RecurringSeriesTemplate> | null;
 }): Array<typeof transactions.$inferInsert> {
 	const {
 		dataOwnerUserId,
@@ -81,7 +90,13 @@ export function buildOpenRecurrenceRowsToInsert(params: {
 		anchorTemplates,
 		existingAtPeriod,
 		isSplitSeries,
+		skippedPeriods,
+		templateOverrides,
 	} = params;
+
+	if (isPeriodSkipped(skippedPeriods, period)) {
+		return [];
+	}
 
 	const templates = dedupeRecurrenceTemplatesByPayer(anchorTemplates);
 	const existingPayerKeys = new Set(
@@ -102,31 +117,76 @@ export function buildOpenRecurrenceRowsToInsert(params: {
 		if (scheduledPayerKeys.has(payerKey)) {
 			continue;
 		}
+		if (isPeriodSkipped(skippedPeriods, period, template.payerId)) {
+			continue;
+		}
 
-		const purchaseDateValue = template.purchaseDate
-			? addMonthsToDate(template.purchaseDate, offset)
+		const override =
+			templateOverrides?.[recurringPayerKey(template.payerId)] ?? null;
+		const activeOverride =
+			override && comparePeriods(period, override.fromPeriod) >= 0
+				? override
+				: null;
+		const payerId =
+			activeOverride && activeOverride.payerId !== undefined
+				? activeOverride.payerId
+				: template.payerId;
+		if (
+			payerId !== template.payerId &&
+			(scheduledPayerKeys.has(recurrencePayerKey(payerId, template.id)) ||
+				isPeriodSkipped(skippedPeriods, period, payerId))
+		) {
+			continue;
+		}
+		const source = activeOverride
+			? {
+					...template,
+					name: activeOverride.name,
+					amount: activeOverride.amount,
+					transactionType: activeOverride.transactionType,
+					paymentMethod: activeOverride.paymentMethod,
+					accountId: activeOverride.accountId,
+					cardId: activeOverride.cardId,
+					categoryId: activeOverride.categoryId,
+					note: activeOverride.note,
+				}
+			: template;
+		const dateOffset = activeOverride
+			? getPeriodOffset(activeOverride.fromPeriod, period)
+			: offset;
+		const basePurchaseDate = activeOverride?.purchaseDate
+			? parseLocalDateString(activeOverride.purchaseDate)
+			: template.purchaseDate;
+		const baseDueDate = activeOverride
+			? activeOverride.dueDate
+				? parseLocalDateString(activeOverride.dueDate)
+				: null
+			: template.dueDate;
+
+		const purchaseDateValue = basePurchaseDate
+			? addMonthsToDate(basePurchaseDate, dateOffset)
 			: null;
 		if (!purchaseDateValue) {
 			continue;
 		}
-		const dueDate = template.dueDate
-			? addMonthsToDate(template.dueDate, offset)
+		const dueDate = baseDueDate
+			? addMonthsToDate(baseDueDate, dateOffset)
 			: null;
 		const settled = offset === 0 ? template.isSettled : false;
 
 		rowsToInsert.push({
 			userId: dataOwnerUserId,
 			seriesId,
-			name: template.name,
-			transactionType: template.transactionType,
+			name: source.name,
+			transactionType: source.transactionType,
 			condition: template.condition,
-			paymentMethod: template.paymentMethod,
-			note: template.note,
-			accountId: template.accountId,
-			cardId: template.cardId,
-			categoryId: template.categoryId,
-			amount: template.amount,
-			payerId: template.payerId,
+			paymentMethod: source.paymentMethod,
+			note: source.note,
+			accountId: source.accountId,
+			cardId: source.cardId,
+			categoryId: source.categoryId,
+			amount: source.amount,
+			payerId,
 			purchaseDate: purchaseDateValue,
 			period,
 			isSettled: settled,
@@ -135,7 +195,7 @@ export function buildOpenRecurrenceRowsToInsert(params: {
 			currentInstallment: null,
 			dueDate,
 			boletoPaymentDate:
-				template.paymentMethod === "Boleto" && settled
+				source.paymentMethod === "Boleto" && settled
 					? template.boletoPaymentDate
 					: null,
 			isDivided: template.isDivided ?? false,
@@ -148,11 +208,24 @@ export function buildOpenRecurrenceRowsToInsert(params: {
 	return rowsToInsert;
 }
 
+type SeriesState = {
+	endPeriod: string | null;
+	skippedPeriods: string[];
+	templates: Record<string, RecurringSeriesTemplate> | null;
+};
+
 async function materializeOpenRecurrenceSeries(
 	dataOwnerUserId: string,
 	seriesId: string,
-	targetPeriod: string,
+	requestedPeriod: string,
+	state: SeriesState | null,
 ): Promise<void> {
+	// Série encerrada: nunca gera nada depois do último mês.
+	const targetPeriod =
+		state?.endPeriod && comparePeriods(requestedPeriod, state.endPeriod) > 0
+			? state.endPeriod
+			: requestedPeriod;
+
 	const lockKey = `${dataOwnerUserId}:${seriesId}`;
 	const inflight = materializeSeriesLocks.get(lockKey);
 	if (inflight) {
@@ -202,6 +275,8 @@ async function materializeOpenRecurrenceSeries(
 				anchorTemplates,
 				existingAtPeriod,
 				isSplitSeries,
+				skippedPeriods: state?.skippedPeriods,
+				templateOverrides: state?.templates,
 			});
 
 			if (rowsToInsert.length === 0) {
@@ -252,11 +327,15 @@ export async function ensureOpenRecurrenceInstancesForPeriod(
 		.map((row) => row.seriesId)
 		.filter((id): id is string => Boolean(id));
 
+	const states = await loadRecurringSeriesState(dataOwnerUserId, seriesIds);
+
 	for (const seriesId of seriesIds) {
+		const state = states.get(seriesId) ?? null;
 		await materializeOpenRecurrenceSeries(
 			dataOwnerUserId,
 			seriesId,
 			targetPeriod,
+			state,
 		);
 	}
 }

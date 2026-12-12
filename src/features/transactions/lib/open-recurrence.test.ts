@@ -96,4 +96,85 @@ describe("buildOpenRecurrenceRowsToInsert", () => {
 
 		expect(rows).toHaveLength(1);
 	});
+
+	it("não recria o mês excluído de propósito (exceção)", () => {
+		const params = {
+			dataOwnerUserId: "user-1",
+			seriesId: "series-1",
+			anchorPeriod: "2026-05",
+			anchorTemplates: [baseTemplate],
+			existingAtPeriod: [],
+			isSplitSeries: false,
+		};
+
+		expect(
+			buildOpenRecurrenceRowsToInsert({
+				...params,
+				period: "2026-07",
+				skippedPeriods: ["2026-07"],
+			}),
+		).toHaveLength(0);
+		expect(
+			buildOpenRecurrenceRowsToInsert({
+				...params,
+				period: "2026-07",
+				skippedPeriods: ["2026-07:payer-1"],
+			}),
+		).toHaveLength(0);
+		expect(
+			buildOpenRecurrenceRowsToInsert({
+				...params,
+				period: "2026-08",
+				skippedPeriods: ["2026-07"],
+			}),
+		).toHaveLength(1);
+	});
+
+	it("usa o modelo gravado a partir do mês da edição", () => {
+		const templateOverrides = {
+			"payer-1": {
+				fromPeriod: "2026-08",
+				name: "CPFL nova",
+				amount: "-400.00",
+				transactionType: "Despesa",
+				paymentMethod: "Pix",
+				accountId: "acc-2",
+				cardId: null,
+				categoryId: "cat-2",
+				note: null,
+				purchaseDate: "2026-08-10",
+				dueDate: null,
+			},
+		};
+		const params = {
+			dataOwnerUserId: "user-1",
+			seriesId: "series-1",
+			anchorPeriod: "2026-05",
+			anchorTemplates: [baseTemplate],
+			existingAtPeriod: [],
+			isSplitSeries: false,
+			templateOverrides,
+		};
+
+		const before = buildOpenRecurrenceRowsToInsert({
+			...params,
+			period: "2026-07",
+		});
+		expect(before[0]?.amount).toBe("-345.27");
+		expect(before[0]?.accountId).toBe("acc-1");
+
+		const after = buildOpenRecurrenceRowsToInsert({
+			...params,
+			period: "2026-10",
+		});
+		expect(after[0]).toMatchObject({
+			name: "CPFL nova",
+			amount: "-400.00",
+			paymentMethod: "Pix",
+			accountId: "acc-2",
+			categoryId: "cat-2",
+			dueDate: null,
+		});
+		expect(after[0]?.purchaseDate).toEqual(new Date(2026, 9, 10));
+	});
 });
