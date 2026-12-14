@@ -103,7 +103,9 @@ jobs:
 
           # Sem --retry de propósito: repetir o disparo enfileira um segundo
           # deploy do mesmo commit em vez de corrigir a falha.
-          status="$(curl --silent --show-error --location \
+          # O Coolify 4.7+ só aceita POST no endpoint de deploy.
+          status="$(curl --silent --show-error \
+            --request POST \
             --max-time 60 \
             --output /tmp/coolify-deploy.json \
             --write-out '%{http_code}' \
