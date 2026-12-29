@@ -36,6 +36,7 @@ Ela também junta o OpenMonetis e o Companion num **app Android só**: o mesmo a
 - Classes Tailwind nomeadas migradas para tokens semânticos em ~35 arquivos.
 
 ### Adicionado
+- **Trava de migrations no deploy:** o workflow `docker-coolify.yml` compara `supabase/migrations/` com o que está aplicado no banco (`scripts/check-pending-migrations.sh`, só leitura) e para antes de publicar a imagem se faltar alguma. Usa o secret `SUPABASE_DB_URL`; sem ele, só avisa.
 - **Encerrar série recorrente** (MCP `end_recurring_series`): recebe o `seriesId` ou o id de qualquer lançamento da série e o último mês que ainda pertence a ela (`lastPeriod`; vazio = o mês atual já fica sem lançamento). Grava o fim da série, para que o gerador nunca mais crie lançamentos depois dele, exclui só os lançamentos **não pagos** posteriores e mantém os pagos como histórico. Devolve a série, o último mês e quantos lançamentos futuros foram removidos. Em séries com quantidade definida, a quantidade passa a bater com o novo fim.
 - **MCP `list_recurring_series`**: lista as séries recorrentes com o modelo vigente (valor, conta, cartão, categoria, forma de pagamento e dia usados nos próximos meses), status (ativa/encerrada), primeiro e último mês, meses pulados e quantos lançamentos já foram pagos.
 - Tabela `series_recorrentes` (migration `20261212120000_series_recorrentes.sql`): guarda, por série, o último mês, as exceções e o modelo vigente. A série continua sendo o conjunto de lançamentos com o mesmo `series_id`.

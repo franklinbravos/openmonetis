@@ -335,6 +335,7 @@ Em **Settings → Secrets and variables → Actions**, crie:
 | `DOCKER_PASSWORD` | token de acesso do Docker Hub |
 | `COOLIFY_WEBHOOK` | URL de deploy do recurso no Coolify (opcional — ver passo 4) |
 | `COOLIFY_TOKEN` | API token do Coolify (opcional — ver passo 4) |
+| `SUPABASE_DB_URL` | URL do Postgres no Supabase, pelo pooler (recomendado — trava o deploy com migration pendente) |
 
 #### 2. Publicar a imagem
 
@@ -346,6 +347,8 @@ Em **Settings → Secrets and variables → Actions**, crie:
 - **skip_quality:** marque só em hotfixes para rebuild mais rápido
 
 A action publica `SEU_USUARIO/openmonetis:latest` no Docker Hub.
+
+**Migrations primeiro:** o deploy não aplica migrations. Com o secret `SUPABASE_DB_URL`, o workflow compara `supabase/migrations/` com o banco e falha antes de publicar a `latest` se faltar alguma. Aplique com `pnpm supabase:push --db-url "<SUPABASE_DB_URL>"` e reexecute o workflow. Sem o secret, ele só avisa.
 
 #### 3. Configurar no Coolify
 

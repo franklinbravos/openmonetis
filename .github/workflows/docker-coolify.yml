@@ -42,6 +42,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      # Vem antes de tudo: com migration pendente, nem a imagem `latest` é
+      # publicada. O secret fica restrito a este passo.
+      - name: Conferir migrations pendentes
+        if: ${{ env.IMAGE_TAG == 'latest' }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: ./scripts/check-pending-migrations.sh
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
 
